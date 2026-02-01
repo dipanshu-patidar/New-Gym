@@ -33,17 +33,9 @@ const MainLayout = ({ role }) => {
                     minHeight: '100vh' // Ensure full height
                 }}>
                     {/* This is where page content will render */}
-                    <Outlet />
 
-                    {/* Placeholder Content for Visualization if Outlet is empty */}
-                    <div style={{ marginTop: '2rem' }}>
-                        <h2 style={{ fontSize: '1.5rem', fontWeight: 500, color: 'var(--text-primary)', marginBottom: '1rem' }}>
-                            Welcome, {role.replace('_', ' ')}
-                        </h2>
-                        <p style={{ color: 'var(--text-secondary)' }}>
-                            Select a menu item from the sidebar to navigate.
-                        </p>
-                    </div>
+
+                    <Outlet />
                 </div>
             </div>
         </div>
