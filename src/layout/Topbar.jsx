@@ -18,9 +18,13 @@ const Topbar = ({ toggleSidebar, collapsed }) => {
     }
 
     return (
+<<<<<<< HEAD
         <header className={`fixed top-0 right-0 z-[900] transition-all duration-300 left-0 ${
             collapsed ? 'md:left-[var(--sidebar-collapsed-width)]' : 'md:left-[var(--sidebar-width)]'
         } p-4 md:p-6 bg-[var(--bg-body)]`}>
+=======
+        <header className="topbar">
+>>>>>>> 37888ea68485914610cb66fd2c2e93b72f51ed1b
             {/* Floating Card Design */}
             <div className="w-full h-full bg-[var(--bg-surface)] rounded-[var(--radius-md)] shadow-sm px-4 flex items-center justify-between">
 
@@ -33,6 +37,7 @@ const Topbar = ({ toggleSidebar, collapsed }) => {
                         <Menu size={22} />
                     </button>
 
+<<<<<<< HEAD
                     <div className="hidden sm:flex items-center gap-2 text-slate-400">
                         <Search size={18} />
                         <span className="text-sm">Search records...</span>
@@ -44,6 +49,12 @@ const Topbar = ({ toggleSidebar, collapsed }) => {
                     <button className="p-2 rounded-lg hover:bg-slate-100 transition-colors text-slate-600">
                         <Bell size={20} />
                     </button>
+=======
+                </div>
+
+                {/* Right Side */}
+                <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+>>>>>>> 37888ea68485914610cb66fd2c2e93b72f51ed1b
 
                     <div style={{ position: 'relative' }}>
                         <div

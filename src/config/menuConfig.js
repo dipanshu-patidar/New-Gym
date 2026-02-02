@@ -55,26 +55,26 @@ export const MENU_CONFIG = {
             children: [
                 { label: 'Revenue', path: '/payments/revenue' },
                 { label: 'Invoices', path: '/payments/invoices' },
-                { label: 'Payments', path: '/payments/list' },
-                { label: 'GST Reports', path: '/payments/gst' },
+                { label: 'Payments', path: '/payments/payments' },
+                { label: 'GST Reports', path: '/payments/gst-reports' },
             ]
         },
         {
             label: 'Global Settings',
             icon: Settings,
             children: [
-                { label: 'General Settings', path: '/settings/general' },
-                { label: 'Invoice Settings', path: '/settings/invoices' },
-                { label: 'Hardware Settings', path: '/settings/hardware' },
+                { label: 'General Settings', path: '/general-settings/general' },
+                { label: 'Invoice Settings', path: '/general-settings/invoice' },
+                { label: 'Hardware Settings', path: '/general-settings/hardware' },
             ]
         },
         {
             label: 'Audit & Logs',
             icon: Shield,
             children: [
-                { label: 'Activity Logs', path: '/audit/activity' },
-                { label: 'Hardware Logs', path: '/audit/hardware' },
-                { label: 'Error Logs', path: '/audit/errors' },
+                { label: 'Activity Logs', path: '/audit-logs/activity' },
+                { label: 'Hardware Logs', path: '/audit-logs/hardware' },
+                { label: 'Error Logs', path: '/audit-logs/errors' },
             ]
         },
         {
@@ -209,43 +209,42 @@ export const MENU_CONFIG = {
             label: 'Attendance',
             icon: Clock,
             children: [
-                { label: 'Live Check-In Monitor', path: '/attendance/monitor' },
-                { label: 'Today Attendance', path: '/attendance/today' },
-                { label: 'Member Attendance Log', path: '/attendance/members' },
-                { label: 'Staff Attendance Log', path: '/attendance/staff' },
+                { label: 'Live Check-In Monitor', path: '/manager/attendance/live-checkin' },
+                { label: 'Member Attendance Log', path: '/manager/attendance/today/member' },
+                { label: 'Staff Attendance Log', path: '/manager/attendance/today/staff' },
             ]
         },
         {
             label: 'Members',
             icon: Users,
             children: [
-                { label: 'Member List', path: '/members/list' },
-                { label: 'Member Status', path: '/members/status' },
+                { label: 'Member List', path: '/manager/members/list' },
+                { label: 'Member Status', path: '/manager/members/status' },
             ]
         },
         {
             label: 'Bookings',
             icon: Calendar,
             children: [
-                { label: 'Booking Calendar', path: '/bookings/calendar' },
-                { label: 'Today’s Bookings', path: '/bookings/today' },
+                { label: 'Booking Calendar', path: '/manager/bookings/calendar' },
+                { label: 'Today’s Bookings', path: '/manager/bookings/today' },
             ]
         },
         {
             label: 'Tasks',
             icon: ClipboardList,
             children: [
-                { label: 'Task List', path: '/tasks/list' },
-                { label: 'Assign Task', path: '/tasks/assign' },
-                { label: 'Task Status', path: '/tasks/status' },
+                { label: 'Task List', path: '/manager/tasks/list' },
+                { label: 'Assign Task', path: '/manager/tasks/assign' },
+                { label: 'Task Status', path: '/manager/tasks/status' },
             ]
         },
         {
             label: 'Reports',
             icon: BarChart3,
             children: [
-                { label: 'Daily Attendance Report', path: '/reports/daily-attendance' },
-                { label: 'Booking Report', path: '/reports/bookings' },
+                { label: 'Daily Attendance Report', path: '/manager/reports/daily-attendance' },
+                { label: 'Booking Report', path: '/manager/reports/booking' },
             ]
         },
         {
@@ -264,42 +263,50 @@ export const MENU_CONFIG = {
             label: 'Attendance / Check-In',
             icon: Clock,
             children: [
-                { label: 'Member Check-In', path: '/check-in/member' },
-                { label: 'Member Check-Out', path: '/check-out/member' },
-                { label: 'Today Check-Ins', path: '/check-in/today' },
-                { label: 'Blocked Entry Alerts', path: '/check-in/blocked' },
+                { label: 'Member Check-In', path: '/staff/attendance/check-in' },
+                { label: 'Member Check-Out', path: '/staff/attendance/check-out' },
+                { label: 'Today Check-Ins', path: '/staff/attendance/today' },
+                { label: 'Blocked Entry Alerts', path: '/staff/attendance/blocked-alerts' },
             ]
         },
         {
             label: 'Members',
             icon: Users,
             children: [
-                { label: 'Member Lookup', path: '/members/lookup' },
-                { label: 'Member Status', path: '/members/status' },
+                { label: 'Member Lookup', path: '/staff/members/lookup' },
+                { label: 'Member Status', path: '/staff/members/status' },
             ]
         },
         {
             label: 'Lockers',
             icon: Lock,
             children: [
-                { label: 'Assign Locker', path: '/lockers/assign' },
-                { label: 'Release Locker', path: '/lockers/release' },
+                { label: 'Assign Locker', path: '/staff/lockers/assign' },
+                { label: 'Release Locker', path: '/staff/lockers/release' },
             ]
         },
         {
             label: 'Payments',
             icon: CreditCard,
             children: [
-                { label: 'Collect Payment', path: '/payments/collect' },
-                { label: 'Payment History', path: '/payments/history' },
+                { label: 'Collect Payment', path: '/staff/payments/collect' },
+                { label: 'Payment History', path: '/staff/payments/history' },
             ]
         },
         {
             label: 'Tasks',
             icon: ClipboardList,
             children: [
-                { label: 'My Tasks', path: '/tasks/mine' },
-                { label: 'Task Status', path: '/tasks/status' },
+                { label: 'My Tasks', path: '/staff/tasks/my-tasks' },
+                { label: 'Task Status', path: '/staff/tasks/status' },
+            ]
+        },
+        {
+            label: 'Reports',
+            icon: BarChart3,
+            children: [
+                { label: 'Daily Attendance Report', path: '/staff/reports/daily-attendance' },
+                { label: 'Booking Report', path: '/staff/reports/booking' },
             ]
         },
         {
@@ -318,25 +325,24 @@ export const MENU_CONFIG = {
             label: 'Attendance',
             icon: Clock,
             children: [
-                { label: 'Session Check-In', path: '/sessions/check-in' },
-                { label: 'Mark Workout Attendance', path: '/sessions/attendance' },
-                { label: 'Session History', path: '/sessions/history' },
+                { label: 'Mark Workout Attendance', path: '/trainer/attendance/mark' },
+                { label: 'Session History', path: '/trainer/attendance/history' },
             ]
         },
         {
             label: 'My Members',
             icon: Users,
             children: [
-                { label: 'Assigned Members', path: '/members/assigned' },
-                { label: 'Member Profile (Read-only)', path: '/members/profile-view' },
+                { label: 'Assigned Members', path: '/trainer/members/assigned' },
+                { label: 'Member Profile (Read-only)', path: '/trainer/members/profile-view' },
             ]
         },
         {
             label: 'Sessions',
             icon: Calendar,
             children: [
-                { label: 'Session Calendar', path: '/sessions/calendar' },
-                { label: 'Upcoming Sessions', path: '/sessions/upcoming' },
+                { label: 'Session Calendar', path: '/trainer/sessions/calendar' },
+                { label: 'Upcoming Sessions', path: '/trainer/sessions/upcoming' },
             ]
         },
         {

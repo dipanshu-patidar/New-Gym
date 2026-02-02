@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+<<<<<<< HEAD
 import { useNavigate } from 'react-router-dom';
 import { Users, DollarSign, Activity, TrendingUp, Calendar, CreditCard, Plus } from 'lucide-react';
 import Card from '../components/Card';
@@ -57,11 +58,64 @@ const Dashboard = () => {
         return <div className="flex items-center justify-center min-h-[400px]">
             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#8e68e5]"></div>
         </div>;
+=======
+import { Users, DollarSign, Activity, TrendingUp } from 'lucide-react';
+import { fetchDashboardCards } from '../api/superAdminApi';
+
+const Dashboard = () => {
+    const [stats, setStats] = useState([]);
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        loadDashboardStats();
+    }, []);
+
+    const loadDashboardStats = async () => {
+        setLoading(true);
+        const data = await fetchDashboardCards();
+        setStats(data);
+        setLoading(false);
+    };
+
+    const getIcon = (title) => {
+        switch (title) {
+            case 'Total Gyms': return Users;
+            case 'Total Revenue': return DollarSign;
+            case 'Active Subscriptions': return Activity;
+            case 'Growth Rate': return TrendingUp;
+            default: return Activity;
+        }
+    };
+
+    const getColor = (title) => {
+        switch (title) {
+            case 'Total Gyms': return '#8e68e5';
+            case 'Total Revenue': return '#28c76f';
+            case 'Active Subscriptions': return '#00cfe8';
+            case 'Growth Rate': return '#ff9f43';
+            default: return '#8e68e5';
+        }
+    };
+
+    const getBgColor = (title) => {
+        switch (title) {
+            case 'Total Gyms': return 'rgba(142, 104, 229, 0.1)';
+            case 'Total Revenue': return 'rgba(40, 199, 111, 0.1)';
+            case 'Active Subscriptions': return 'rgba(0, 207, 232, 0.1)';
+            case 'Growth Rate': return 'rgba(255, 159, 67, 0.1)';
+            default: return 'rgba(142, 104, 229, 0.1)';
+        }
+    };
+
+    if (loading) {
+        return <div className="p-6 text-center">Loading dashboard stats...</div>;
+>>>>>>> 37888ea68485914610cb66fd2c2e93b72f51ed1b
     }
 
     return (
         <div className="space-y-6">
             {/* Header */}
+<<<<<<< HEAD
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                 <div>
                     <h1 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Dashboard Overview</h1>
@@ -70,6 +124,58 @@ const Dashboard = () => {
                 <div className="flex gap-2 w-full sm:w-auto">
                     <Button variant="outline" icon={Calendar} className="flex-1 sm:flex-none">Reports</Button>
                     <Button icon={Plus} onClick={() => navigate('/members/add')} className="flex-1 sm:flex-none">New Member</Button>
+=======
+            <div>
+                <h1 style={{ fontSize: '1.5rem', fontWeight: 600, color: 'var(--text-primary)' }}>Dashboard</h1>
+                <p style={{ color: 'var(--text-secondary)' }}>Welcome to your admin panel</p>
+            </div>
+
+            {/* Stats Cards */}
+            <div style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+                gap: '1.5rem'
+            }}>
+                {stats.map((stat, index) => (
+                    <StatCard
+                        key={index}
+                        title={stat.title}
+                        value={stat.value}
+                        trend={stat.trend}
+                        icon={getIcon(stat.title)}
+                        color={getColor(stat.title)}
+                        bgColor={getBgColor(stat.title)}
+                    />
+                ))}
+            </div>
+
+            {/* Charts Section Placeholder */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(1, 1fr)', gap: '1.5rem' }}>
+                <div style={{
+                    backgroundColor: 'var(--bg-surface)',
+                    padding: '1.5rem',
+                    borderRadius: 'var(--radius-md)',
+                    boxShadow: 'var(--shadow-sm)',
+                    height: '400px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexDirection: 'column',
+                    color: 'var(--text-secondary)'
+                }}>
+                    <h3 style={{ marginBottom: '1rem', color: 'var(--text-primary)', width: '100%', textAlign: 'left' }}>Overview Statistics</h3>
+                    <div style={{
+                        width: '100%',
+                        height: '100%',
+                        background: 'repeating-linear-gradient(45deg, #f8f7fa, #f8f7fa 10px, #ffffff 10px, #ffffff 20px)',
+                        borderRadius: '8px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center'
+                    }}>
+                        Chart Visualization Placeholder
+                    </div>
+>>>>>>> 37888ea68485914610cb66fd2c2e93b72f51ed1b
                 </div>
             </div>
 

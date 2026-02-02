@@ -1,0 +1,22 @@
+export const filterData = (data, filters) => {
+    if (!filters || Object.keys(filters).length === 0) return data;
+
+    return data.filter(item => {
+        return Object.keys(filters).every(key => {
+            const filterValue = filters[key];
+            if (filterValue === undefined || filterValue === null || filterValue === '' || filterValue === 'All') return true;
+
+            const val = item[key];
+            const filterValStr = filterValue.toString().toLowerCase();
+
+            if (key === 'search') {
+                return Object.values(item).some(v =>
+                    v && v.toString().toLowerCase().includes(filterValStr)
+                );
+            }
+
+            if (val === undefined || val === null) return false;
+            return val.toString().toLowerCase() === filterValStr;
+        });
+    });
+};

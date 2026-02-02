@@ -3,11 +3,12 @@ import { NavLink, useLocation } from 'react-router-dom';
 import { MENU_CONFIG } from '../config/menuConfig';
 import { ChevronRight, ChevronDown, Circle } from 'lucide-react';
 
-const Sidebar = ({ role, collapsed, toggleSidebar }) => {
+const Sidebar = ({ role, collapsed, toggleSidebar, isMobile }) => {
     const menus = MENU_CONFIG[role] || [];
     const location = useLocation();
 
     return (
+<<<<<<< HEAD
         <>
             {/* Mobile Overlay */}
             {!collapsed && (
@@ -58,6 +59,71 @@ const Sidebar = ({ role, collapsed, toggleSidebar }) => {
                 </div>
             </aside>
         </>
+=======
+        <aside className={`sidebar ${collapsed ? 'collapsed' : 'visible'}`}>
+            {/* Sidebar Header */}
+            <div style={{
+                height: 'var(--topbar-height)',
+                display: 'flex',
+                alignItems: 'center',
+                padding: '0 1.5rem',
+                justifyContent: (collapsed && !isMobile) ? 'center' : 'flex-start',
+                borderBottom: '1px solid transparent'
+            }}>
+                {(collapsed && !isMobile) ? (
+                    <div style={{
+                        width: '32px',
+                        height: '32px',
+                        background: 'var(--primary-color)',
+                        borderRadius: '6px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        color: '#fff',
+                        fontWeight: 'bold'
+                    }}>N</div>
+                ) : (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', width: '100%' }}>
+                        <div style={{
+                            width: '32px',
+                            height: '32px',
+                            background: 'var(--primary-color)',
+                            borderRadius: '6px',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            color: '#fff',
+                            fontWeight: 'bold',
+                            flexShrink: 0
+                        }}>N</div>
+                        <span style={{ fontSize: '1.25rem', fontWeight: '700', color: 'var(--text-primary)', letterSpacing: '-0.5px', whiteSpace: 'nowrap' }}>
+                            New Gym
+                        </span>
+                        {/* Mobile Close Button */}
+                        {isMobile && (
+                            <button onClick={toggleSidebar} style={{ marginLeft: 'auto', background: 'transparent', border: 'none', color: 'var(--text-secondary)' }}>
+                                <Circle size={10} fill="var(--danger-color)" stroke="none" />
+                            </button>
+                        )}
+                    </div>
+                )}
+            </div>
+
+            {/* Menu Items */}
+            <div style={{ flex: 1, overflowY: 'auto', padding: '1rem 0.75rem' }} className="sidebar-menu-scroll">
+                <ul style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+                    {menus.map((item, index) => (
+                        <MenuItem
+                            key={index}
+                            item={item}
+                            path={location.pathname}
+                            collapsed={collapsed && !isMobile}
+                        />
+                    ))}
+                </ul>
+            </div>
+        </aside>
+>>>>>>> 37888ea68485914610cb66fd2c2e93b72f51ed1b
     );
 };
 
