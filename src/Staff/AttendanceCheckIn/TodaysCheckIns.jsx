@@ -4,6 +4,7 @@ import '../../styles/GlobalDesign.css';
 
 const TodaysCheckIns = () => {
     const [statusFilter, setStatusFilter] = useState('All');
+    const [searchTerm, setSearchTerm] = useState('');
 
     // Mock Stats
     const stats = [
@@ -63,38 +64,41 @@ const TodaysCheckIns = () => {
                             type="text"
                             placeholder="Find member..."
                             className="saas-input pl-10 h-10 w-full rounded-lg border-gray-200 text-sm"
+                            value={searchTerm}
+                            onChange={(e) => setSearchTerm(e.target.value)}
                         />
                     </div>
                 </div>
 
-                <div className="overflow-x-auto">
-                    <table className="w-full text-left border-collapse staffdashboard-todayscheckins-table">
-                        <thead className="bg-gray-50/80">
+                <div className="saas-table-wrapper">
+                    <table className="saas-table saas-table-responsive">
+                        <thead>
                             <tr>
-                                <th className="px-6 py-4 text-[10px] font-bold text-gray-400 uppercase tracking-widest border-b border-gray-100">Member Name</th>
-                                <th className="px-6 py-4 text-[10px] font-bold text-gray-400 uppercase tracking-widest border-b border-gray-100">Check-In</th>
-                                <th className="px-6 py-4 text-[10px] font-bold text-gray-400 uppercase tracking-widest border-b border-gray-100">Check-Out</th>
-                                <th className="px-6 py-4 text-[10px] font-bold text-gray-400 uppercase tracking-widest border-b border-gray-100 text-right">Status</th>
+                                <th>Member Name</th>
+                                <th>Check-In</th>
+                                <th>Check-Out</th>
+                                <th className="text-right">Status</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-gray-100">
                             {history
                                 .filter(item => statusFilter === 'All' || item.status === statusFilter)
+                                .filter(item => item.name.toLowerCase().includes(searchTerm.toLowerCase()))
                                 .map((row) => (
                                     <tr key={row.id} className="hover:bg-gray-50 group transition-all">
-                                        <td className="px-6 py-4">
+                                        <td data-label="Member Name">
                                             <span className="text-sm font-bold text-gray-800 tracking-tight">{row.name}</span>
                                         </td>
-                                        <td className="px-6 py-4">
+                                        <td data-label="Check-In">
                                             <span className="text-xs font-semibold text-gray-500">{row.in}</span>
                                         </td>
-                                        <td className="px-6 py-4">
+                                        <td data-label="Check-Out">
                                             <span className="text-xs font-semibold text-gray-500">{row.out}</span>
                                         </td>
-                                        <td className="px-6 py-4 text-right">
+                                        <td data-label="Status" className="text-right">
                                             <span className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-tighter ${row.status === 'Inside'
-                                                    ? 'bg-green-100 text-green-700'
-                                                    : 'bg-gray-100 text-gray-600'
+                                                ? 'bg-green-100 text-green-700'
+                                                : 'bg-gray-100 text-gray-600'
                                                 }`}>
                                                 {row.status}
                                             </span>

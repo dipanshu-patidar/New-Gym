@@ -1,16 +1,30 @@
 import React, { useState, useEffect } from 'react';
 import { Search, Clock, Users, UserCheck } from 'lucide-react';
+import { getCheckIns, getAttendanceStats } from '../../api/manager/managerApi';
 import './TailwindFallback.css';
 
 const LiveCheckInMonitor = () => {
     // Mock Data - Real-time feed style
-    const [checkIns, setCheckIns] = useState([
-        { id: 1, name: 'Alice Johnson', type: 'Member', time: '10:45 AM', status: 'checked-in', avatar: 'A' },
-        { id: 2, name: 'Mike Smith', type: 'Staff', time: '10:42 AM', status: 'checked-in', avatar: 'M' },
-        { id: 3, name: 'Sarah Connor', type: 'Member', time: '10:30 AM', status: 'checked-out', avatar: 'S' },
-        { id: 4, name: 'David Kim', type: 'Member', time: '10:15 AM', status: 'checked-in', avatar: 'D' },
-        { id: 5, name: 'Emily White', type: 'Trainer', time: '10:05 AM', status: 'checked-in', avatar: 'E' },
-    ]);
+    const [checkIns, setCheckIns] = useState([]);
+    const [stats, setStats] = useState({ currentlyIn: 0 });
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        loadData();
+        // Simulate "Live" by polling every 30 seconds
+        const interval = setInterval(loadData, 30000);
+        return () => clearInterval(interval);
+    }, []);
+
+    const loadData = async () => {
+        const [checkInData, statData] = await Promise.all([
+            getCheckIns({ limit: 10 }),
+            getAttendanceStats()
+        ]);
+        setCheckIns(checkInData.data);
+        setStats(statData);
+        setLoading(false);
+    };
 
     const getStatusBadge = (status) => {
         return status === 'checked-in' ? (
@@ -34,7 +48,7 @@ const LiveCheckInMonitor = () => {
                         </div>
                         <div>
                             <span className="block text-xs text-gray-400 font-semibold uppercase">Currently In</span>
-                            <span className="block text-lg font-bold text-gray-800">124</span>
+                            <span className="block text-lg font-bold text-gray-800">{stats.currentlyIn}</span>
                         </div>
                     </div>
                 </div>
@@ -49,7 +63,7 @@ const LiveCheckInMonitor = () => {
                     <span className="text-xs text-green-600 font-medium animate-pulse">● Live Updating</span>
                 </div>
                 <div className="saas-table-wrapper">
-                    <table className="saas-table">
+                    <table className="saas-table saas-table-responsive">
                         <thead>
                             <tr>
                                 <th>Name</th>
@@ -59,27 +73,41 @@ const LiveCheckInMonitor = () => {
                             </tr>
                         </thead>
                         <tbody>
-                            {checkIns.map((log) => (
-                                <tr key={log.id}>
-                                    <td>
-                                        <div className="flex items-center gap-3">
-                                            <div className="w-9 h-9 rounded-full bg-gray-100 text-gray-600 flex items-center justify-center font-bold text-sm">
-                                                {log.avatar}
-                                            </div>
-                                            <span className="font-medium text-gray-800">{log.name}</span>
-                                        </div>
+                            {loading ? (
+                                <tr>
+                                    <td colSpan="4" className="px-6 py-10 text-center text-sm text-gray-500">
+                                        Monitoring live feed...
                                     </td>
-                                    <td>
-                                        <span className={`text-xs font-semibold px-2 py-1 rounded ${log.type === 'Member' ? 'bg-blue-50 text-blue-600' :
-                                            log.type === 'Staff' ? 'bg-purple-50 text-purple-600' : 'bg-orange-50 text-orange-600'
-                                            }`}>
-                                            {log.type}
-                                        </span>
-                                    </td>
-                                    <td className="text-gray-600 font-mono text-sm">{log.time}</td>
-                                    <td>{getStatusBadge(log.status)}</td>
                                 </tr>
-                            ))}
+                            ) : checkIns.length > 0 ? (
+                                checkIns.map((log) => (
+                                    <tr key={log.id}>
+                                        <td data-label="Name">
+                                            <div className="flex items-center gap-3">
+                                                <div className="w-9 h-9 rounded-full bg-gray-100 text-gray-600 flex items-center justify-center font-bold text-sm">
+                                                    {log.avatar || log.name.charAt(0)}
+                                                </div>
+                                                <span className="font-medium text-gray-800">{log.name}</span>
+                                            </div>
+                                        </td>
+                                        <td data-label="Type">
+                                            <span className={`text-xs font-semibold px-2 py-1 rounded ${log.type === 'Member' ? 'bg-blue-50 text-blue-600' :
+                                                log.type === 'Staff' ? 'bg-purple-50 text-purple-600' : 'bg-orange-50 text-orange-600'
+                                                }`}>
+                                                {log.type}
+                                            </span>
+                                        </td>
+                                        <td data-label="Time" className="text-gray-600 font-mono text-sm">{log.time}</td>
+                                        <td data-label="Status">{getStatusBadge(log.status)}</td>
+                                    </tr>
+                                ))
+                            ) : (
+                                <tr>
+                                    <td colSpan="4" className="px-6 py-10 text-center text-sm text-gray-500">
+                                        No activity recorded today.
+                                    </td>
+                                </tr>
+                            )}
                         </tbody>
                     </table>
                 </div>

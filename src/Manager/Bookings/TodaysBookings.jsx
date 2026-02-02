@@ -1,27 +1,53 @@
-import React, { useState } from 'react';
-import { Calendar, CheckCircle, Clock, XCircle, Search, Filter, MoreVertical, MapPin } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Calendar, CheckCircle, Clock, XCircle, Search, Filter, MoreVertical, MapPin, ChevronLeft, ChevronRight } from 'lucide-react';
+import { getBookings, getBookingStats, updateBookingStatus } from '../../api/manager/managerApi';
 import '../../styles/GlobalDesign.css';
 
 const TodaysBookings = () => {
     const [searchTerm, setSearchTerm] = useState('');
     const [statusFilter, setStatusFilter] = useState('All');
+    const [bookings, setBookings] = useState([]);
+    const [stats, setStats] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [currentPage, setCurrentPage] = useState(1);
+    const [totalItems, setTotalItems] = useState(0);
+    const [showFilters, setShowFilters] = useState(false);
+    const itemsPerPage = 5;
 
-    // Mock Stats
-    const stats = [
-        { title: "Today's Total", value: "48", icon: Calendar, color: "text-indigo-600", bg: "bg-indigo-50" },
-        { title: "Upcoming", value: "12", icon: Clock, color: "text-blue-600", bg: "bg-blue-50" },
-        { title: "Completed", value: "32", icon: CheckCircle, color: "text-green-600", bg: "bg-green-50" },
-        { title: "Cancelled", value: "4", icon: XCircle, color: "text-red-600", bg: "bg-red-50" }
-    ];
+    useEffect(() => {
+        loadData();
+    }, [searchTerm, statusFilter, currentPage]);
 
-    // Mock Bookings Data
-    const bookings = [
-        { id: 1, member: 'Vikram Malhotra', type: 'Personal Training', trainer: 'Coach John', slot: '09:00 AM - 10:00 AM', status: 'Completed' },
-        { id: 2, member: 'Sneha Gupta', memberId: 'MEM-221', type: 'Zumba Fusion', trainer: 'Sarah S.', slot: '10:30 AM - 11:30 AM', status: 'Completed' },
-        { id: 3, member: 'Rahul Sharma', memberId: 'MEM-101', type: 'HIIT Workout', trainer: 'Coach Mike', slot: '05:00 PM - 06:00 PM', status: 'Upcoming' },
-        { id: 4, member: 'Priya Singh', memberId: 'MEM-102', type: 'Yoga Basics', trainer: 'Elena V.', slot: '06:30 PM - 07:30 PM', status: 'Upcoming' },
-        { id: 5, member: 'Amit Verma', memberId: 'MEM-103', type: 'Leg Day (PT)', trainer: 'Coach John', slot: '07:30 PM - 08:30 PM', status: 'Cancelled' },
-    ];
+    const loadData = async () => {
+        setLoading(true);
+        const filters = {
+            search: searchTerm,
+            status: statusFilter === 'All' ? '' : statusFilter
+        };
+        const [bookingData, statData] = await Promise.all([
+            getBookings({ filters, page: currentPage, limit: itemsPerPage }),
+            getBookingStats()
+        ]);
+
+        setBookings(bookingData?.data || []);
+        setTotalItems(bookingData?.total || 0);
+
+        if (statData) {
+            setStats([
+                { title: "Today's Total", value: (statData.total || 0).toString(), icon: Calendar, color: "text-indigo-600", bg: "bg-indigo-50" },
+                { title: "Upcoming", value: (statData.upcoming || 0).toString(), icon: Clock, color: "text-blue-600", bg: "bg-blue-50" },
+                { title: "Completed", value: (statData.completed || 0).toString(), icon: CheckCircle, color: "text-green-600", bg: "bg-green-50" },
+                { title: "Cancelled", value: (statData.cancelled || 0).toString(), icon: XCircle, color: "text-red-600", bg: "bg-red-50" }
+            ]);
+        }
+
+        setLoading(false);
+    };
+
+    const handleUpdateStatus = async (id, newStatus) => {
+        await updateBookingStatus(id, newStatus);
+        loadData();
+    };
 
     const getStatusBadge = (status) => {
         switch (status) {
@@ -83,30 +109,49 @@ const TodaysBookings = () => {
                             <option value="Completed">Completed</option>
                             <option value="Cancelled">Cancelled</option>
                         </select>
-                        <button className="saas-btn saas-btn-secondary p-2 border rounded-lg hover:bg-gray-50">
-                            <Filter size={18} className="text-gray-500" />
+                        <button
+                            onClick={() => setShowFilters(!showFilters)}
+                            className={`saas-btn p-2 border rounded-lg hover:bg-gray-50 transition-all ${showFilters ? 'bg-indigo-50 border-indigo-200 ring-2 ring-indigo-100' : 'saas-btn-secondary'}`}
+                        >
+                            <Filter size={18} className={showFilters ? 'text-indigo-600' : 'text-gray-500'} />
                         </button>
                     </div>
                 </div>
 
-                <div className="overflow-x-auto">
-                    <table className="min-w-full divide-y divide-gray-200 managerdashboard-todaysbookings-table">
-                        <thead className="bg-gray-50">
+                {showFilters && (
+                    <div className="px-5 py-4 bg-gray-50/50 border-b border-gray-100 flex flex-wrap gap-4 animate-slide-down">
+                        <p className="text-xs font-bold text-gray-400 uppercase tracking-widest w-full">Advanced Filters</p>
+                        {/* You can add more specific filters here if needed, 
+                            for now we just show that it's toggleable and moved the status select here or keep it above */}
+                        <div className="text-sm text-gray-500 italic">More filters coming soon...</div>
+                    </div>
+                )}
+
+                <div className="saas-table-wrapper">
+                    <table className="saas-table saas-table-responsive">
+                        <thead>
                             <tr>
-                                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Member Name</th>
-                                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Booking Type</th>
-                                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Trainer</th>
-                                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Time Slot</th>
-                                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Status</th>
-                                <th className="px-6 py-4 text-right text-xs font-semibold text-gray-500 uppercase tracking-wider"></th>
+                                <th>Member Name</th>
+                                <th>Booking Type</th>
+                                <th>Trainer</th>
+                                <th>Time Slot</th>
+                                <th>Status</th>
+                                <th className="text-right">Actions</th>
                             </tr>
                         </thead>
                         <tbody className="bg-white divide-y divide-gray-100">
-                            {bookings
-                                .filter(b => statusFilter === 'All' || b.status === statusFilter)
-                                .map((booking) => (
-                                    <tr key={booking.id} className="hover:bg-gray-50 transition-colors">
-                                        <td className="px-6 py-4 whitespace-nowrap">
+                            {loading ? (
+                                <tr>
+                                    <td colSpan="6" className="px-6 py-10 text-center">
+                                        <div className="flex items-center justify-center gap-2 text-indigo-600">
+                                            Redacted (2 lines)
+                                        </div>
+                                    </td>
+                                </tr>
+                            ) : bookings.length > 0 ? (
+                                bookings.map((booking) => (
+                                    <tr key={booking.id} className="hover:bg-gray-50 transition-colors group">
+                                        <td data-label="Member Name">
                                             <div className="flex items-center gap-3">
                                                 <div className="h-8 w-8 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-xs">
                                                     {booking.member.charAt(0)}
@@ -114,31 +159,82 @@ const TodaysBookings = () => {
                                                 <span className="text-sm font-medium text-gray-900">{booking.member}</span>
                                             </div>
                                         </td>
-                                        <td className="px-6 py-4 whitespace-nowrap">
-                                            <div className="text-sm text-gray-700 font-medium">{booking.type}</div>
+                                        <td data-label="Booking Type">
+                                            <span className="text-sm text-gray-700 font-medium">{booking.type}</span>
                                         </td>
-                                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                                            {booking.trainer}
+                                        <td data-label="Trainer">
+                                            <span className="text-sm text-gray-500">{booking.trainer}</span>
                                         </td>
-                                        <td className="px-6 py-4 whitespace-nowrap">
+                                        <td data-label="Time Slot">
                                             <div className="flex items-center gap-2 text-sm text-gray-600">
                                                 <Clock size={14} className="text-gray-400" />
                                                 {booking.slot}
                                             </div>
                                         </td>
-                                        <td className="px-6 py-4 whitespace-nowrap">
+                                        <td data-label="Status">
                                             {getStatusBadge(booking.status)}
                                         </td>
-                                        <td className="px-6 py-4 whitespace-nowrap text-right">
-                                            <button className="p-1 hover:bg-gray-100 rounded-lg">
-                                                <MoreVertical size={18} className="text-gray-400" />
-                                            </button>
+                                        <td data-label="Actions" className="text-right">
+                                            <div className="flex items-center justify-end gap-2 md:opacity-0 group-hover:opacity-100 transition-opacity">
+                                                {booking.status === 'Upcoming' && (
+                                                    <button
+                                                        onClick={() => handleUpdateStatus(booking.id, 'Completed')}
+                                                        className="p-1.5 text-gray-400 hover:text-green-600 hover:bg-green-50 rounded-md transition-colors"
+                                                        title="Mark Completed"
+                                                    >
+                                                        <CheckCircle size={16} />
+                                                    </button>
+                                                )}
+                                                {booking.status !== 'Cancelled' && (
+                                                    <button
+                                                        onClick={() => handleUpdateStatus(booking.id, 'Cancelled')}
+                                                        className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-md transition-colors"
+                                                        title="Cancel Booking"
+                                                    >
+                                                        <XCircle size={16} />
+                                                    </button>
+                                                )}
+                                            </div>
                                         </td>
                                     </tr>
-                                ))}
+                                ))
+                            ) : (
+                                <tr>
+                                    <td colSpan="6" className="px-6 py-10 text-center text-gray-500 text-sm">
+                                        No bookings found for today.
+                                    </td>
+                                </tr>
+                            )}
                         </tbody>
                     </table>
                 </div>
+
+                {/* Pagination */}
+                {!loading && totalItems > 0 && (
+                    <div className="px-6 py-4 bg-gray-50 border-t border-gray-200 flex justify-between items-center">
+                        <span className="text-sm text-gray-600">
+                            Showing <span className="font-semibold text-gray-900">{(currentPage - 1) * itemsPerPage + 1}</span> to <span className="font-semibold text-gray-900">{Math.min(currentPage * itemsPerPage, totalItems)}</span> of <span className="font-semibold text-gray-900">{totalItems}</span>
+                        </span>
+                        <div className="flex items-center gap-2">
+                            <button
+                                onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                                disabled={currentPage === 1}
+                                className="p-2 border border-gray-300 rounded-lg bg-white hover:bg-gray-50 text-gray-600 disabled:opacity-50 disabled:cursor-not-allowed shadow-sm transition-all active:scale-95"
+                                aria-label="Previous Page"
+                            >
+                                <ChevronLeft size={20} className="stroke-[2.5]" />
+                            </button>
+                            <button
+                                onClick={() => setCurrentPage(prev => Math.min(prev + 1, Math.ceil(totalItems / itemsPerPage)))}
+                                disabled={currentPage === Math.ceil(totalItems / itemsPerPage)}
+                                className="p-2 border border-gray-300 rounded-lg bg-white hover:bg-gray-50 text-gray-600 disabled:opacity-50 disabled:cursor-not-allowed shadow-sm transition-all active:scale-95"
+                                aria-label="Next Page"
+                            >
+                                <ChevronRight size={20} className="stroke-[2.5]" />
+                            </button>
+                        </div>
+                    </div>
+                )}
             </div>
         </div>
     );

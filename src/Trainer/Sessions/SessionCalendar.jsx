@@ -1,38 +1,48 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
     ChevronLeft,
     ChevronRight,
+    Plus,
+    Search,
     Calendar as CalendarIcon,
     Clock,
+    MapPin,
     Users,
-    Plus,
     LayoutGrid,
     List,
-    MoreHorizontal,
-    Search
+    MoreHorizontal
 } from 'lucide-react';
+import { getSessionsByDateRange } from '../../api/trainer/trainerApi';
 
 const SessionCalendar = () => {
     const [currentDate, setCurrentDate] = useState(new Date(2024, 9, 1)); // Oct 2024
     const [viewMode, setViewMode] = useState('month');
+    const [sessions, setSessions] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [searchTerm, setSearchTerm] = useState('');
 
-    // Mock Sessions Data
-    const sessions = [
-        { id: 1, day: 5, time: '07:00 AM', title: 'CrossFit Adv', color: 'blue' },
-        { id: 2, day: 5, time: '10:30 AM', title: 'Yoga Flow', color: 'purple' },
-        { id: 3, day: 12, time: '08:00 AM', title: 'Strength Tr', color: 'orange' },
-        { id: 4, day: 18, time: '05:00 PM', title: 'HIIT Blast', color: 'red' },
-        { id: 5, day: 24, time: '07:00 AM', title: 'Morning Run', color: 'emerald' },
-        { id: 6, day: 24, time: '09:00 AM', title: 'PT Session', color: 'blue' },
-    ];
+    useEffect(() => {
+        loadSessions();
+    }, [currentDate]);
+
+    const loadSessions = async () => {
+        setLoading(true);
+        const start = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
+        const end = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 0);
+        const data = await getSessionsByDateRange(start, end);
+        setSessions(data);
+        setLoading(false);
+    };
+
+    const filteredSessions = sessions.filter(s =>
+        s.title.toLowerCase().includes(searchTerm.toLowerCase())
+    );
 
     const weeks = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-
-    // Generate 35 cells for Oct 2024 (starts on Tue, but let's just mock 35 cells for UI)
     const days = Array.from({ length: 35 }, (_, i) => i + 1);
 
     const getSessionsForDay = (day) => {
-        return sessions.filter(s => s.day === day);
+        return filteredSessions.filter(s => s.day === day);
     };
 
     const getChipStyles = (color) => {
@@ -105,6 +115,8 @@ const SessionCalendar = () => {
                             type="text"
                             placeholder="Find session..."
                             className="w-full pl-10 pr-4 py-2.5 bg-gray-50 border-none rounded-xl text-sm focus:ring-2 focus:ring-blue-500 transition-all outline-none"
+                            value={searchTerm}
+                            onChange={(e) => setSearchTerm(e.target.value)}
                         />
                     </div>
                 </div>
@@ -112,7 +124,6 @@ const SessionCalendar = () => {
 
             {/* Calendar Grid */}
             <div className="bg-white rounded-[32px] border border-gray-100 shadow-xl overflow-hidden">
-                {/* Days Label */}
                 <div className="grid grid-cols-7 border-b border-gray-100 bg-gray-50/50">
                     {weeks.map(day => (
                         <div key={day} className="py-4 text-center text-xs font-black text-gray-400 uppercase tracking-widest">
@@ -121,7 +132,6 @@ const SessionCalendar = () => {
                     ))}
                 </div>
 
-                {/* Calendar Cells */}
                 <div className="grid grid-cols-7 auto-rows-fr">
                     {days.map((day, i) => {
                         const cellDay = day > 31 ? day - 31 : day;
@@ -173,7 +183,6 @@ const SessionCalendar = () => {
                 </div>
             </div>
 
-            {/* Mobile Helper Info */}
             <div className="lg:hidden flex items-center justify-center gap-2 p-4 bg-blue-50 border border-blue-100 rounded-2xl">
                 <LayoutGrid size={16} className="text-blue-500" />
                 <span className="text-xs font-bold text-blue-700">Tip: Tap a day to see full session details</span>

@@ -25,9 +25,17 @@
   --border-light: #e6e6e8;
 
   /* Spacing */
-  --sidebar-width: 260px;
+  --sidebar-width: 0px;
+  /* Hidden by default on mobile */
+  --sidebar-visible-width: 260px;
   --sidebar-collapsed-width: 80px;
   --topbar-height: 64px;
+
+  /* Media Queries Breakpoints */
+  --breakpoint-sm: 576px;
+  --breakpoint-md: 768px;
+  --breakpoint-lg: 1024px;
+  --breakpoint-xl: 1280px;
 
   /* Shadows - Soft, diffused */
   --shadow-sm: 0 2px 4px rgba(165, 163, 174, 0.3);
@@ -42,6 +50,12 @@
   /* Transitions */
   --transition-fast: 0.2s ease;
   --transition-normal: 0.3s ease;
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --sidebar-width: 260px;
+  }
 }
 
 * {

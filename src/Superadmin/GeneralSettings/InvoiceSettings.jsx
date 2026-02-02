@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
-import { Save, FileText } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Save, FileText, Loader2 } from 'lucide-react';
+import { fetchInvoiceSettings, updateInvoiceSettings } from '../../api/superAdminApi';
 import './GeneralSettings.css';
 import './TailwindFallback.css';
 
@@ -9,6 +10,24 @@ const InvoiceSettings = () => {
         startNumber: '1001',
         gstPercent: '18'
     });
+    const [loading, setLoading] = useState(true);
+    const [isSaving, setIsSaving] = useState(false);
+
+    useEffect(() => {
+        loadSettings();
+    }, []);
+
+    const loadSettings = async () => {
+        setLoading(true);
+        try {
+            const data = await fetchInvoiceSettings();
+            setFormData(data);
+        } catch (error) {
+            console.error('Error fetching invoice settings:', error);
+        } finally {
+            setLoading(false);
+        }
+    };
 
     const handleChange = (e) => {
         const { name, value } = e.target;
@@ -18,9 +37,27 @@ const InvoiceSettings = () => {
         }));
     };
 
-    const handleSave = () => {
-        console.log('Saving invoice settings:', formData);
+    const handleSave = async () => {
+        setIsSaving(true);
+        try {
+            await updateInvoiceSettings(formData);
+            alert('Invoice settings updated successfully!');
+        } catch (error) {
+            console.error('Error saving invoice settings:', error);
+            alert('Failed to save invoice settings.');
+        } finally {
+            setIsSaving(false);
+        }
     };
+
+    if (loading) {
+        return (
+            <div className="flex items-center justify-center min-h-screen">
+                <Loader2 className="animate-spin text-indigo-600" size={48} />
+                <span className="ml-3 text-lg font-medium text-gray-600">Loading settings...</span>
+            </div>
+        );
+    }
 
     return (
         <div className="superadmindashboard-invoice-container p-6">
@@ -89,10 +126,15 @@ const InvoiceSettings = () => {
                     <div className="flex justify-end mt-8 pt-6 border-t border-gray-50">
                         <button
                             onClick={handleSave}
-                            className="superadmindashboard-btn superadmindashboard-btn-primary w-full md:w-auto"
+                            disabled={isSaving}
+                            className={`superadmindashboard-btn superadmindashboard-btn-primary w-full md:w-auto flex items-center justify-center gap-2 ${isSaving ? 'opacity-70 cursor-not-allowed' : ''}`}
                         >
-                            <Save className="w-4 h-4 mr-2" />
-                            Save Configuration
+                            {isSaving ? (
+                                <Loader2 className="w-4 h-4 animate-spin" />
+                            ) : (
+                                <Save className="w-4 h-4" />
+                            )}
+                            {isSaving ? 'Saving...' : 'Save Configuration'}
                         </button>
                     </div>
                 </div>

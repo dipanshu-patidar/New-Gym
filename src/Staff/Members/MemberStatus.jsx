@@ -1,23 +1,49 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Users, UserCheck, UserX, AlertCircle, Filter, Search, ChevronRight } from 'lucide-react';
+import { getMembers, getMemberStats } from '../../api/staff/memberApi';
 import '../../styles/GlobalDesign.css';
 
 const MemberStatus = () => {
     const [statusFilter, setStatusFilter] = useState('All');
+    const [searchTerm, setSearchTerm] = useState('');
+    const [members, setMembers] = useState([]);
+    const [stats, setStats] = useState([]);
+    const [loading, setLoading] = useState(true);
 
-    const stats = [
-        { label: 'Total Members', value: '1,248', icon: Users, bg: 'bg-indigo-50', color: 'text-indigo-600' },
-        { label: 'Active', value: '1,056', icon: UserCheck, bg: 'bg-green-50', color: 'text-green-600' },
-        { label: 'Expired', value: '124', icon: AlertCircle, bg: 'bg-red-50', color: 'text-red-600' },
-        { label: 'Inactive', value: '68', icon: UserX, bg: 'bg-gray-100', color: 'text-gray-600' },
-    ];
+    useEffect(() => {
+        loadData();
+    }, []);
 
-    const members = [
-        { id: 1, name: 'Rahul Sharma', plan: 'Gold Monthly', status: 'Active', expiry: '2025-12-30' },
-        { id: 2, name: 'Vikram Malhotra', plan: 'Platinum Annual', status: 'Active', expiry: '2026-05-15' },
-        { id: 3, name: 'Amit Verma', plan: 'Silver Monthly', status: 'Expired', expiry: '2025-01-15' },
-        { id: 4, name: 'Sneha Gupta', plan: 'Gold Monthly', status: 'Inactive', expiry: '2024-11-20' },
-    ];
+    const loadData = async () => {
+        setLoading(true);
+        try {
+            const [memberData, statData] = await Promise.all([
+                getMembers(),
+                getMemberStats()
+            ]);
+            setMembers(memberData);
+
+            if (statData) {
+                setStats([
+                    { label: 'Total Members', value: statData.total.toLocaleString(), icon: Users, bg: 'bg-indigo-50', color: 'text-indigo-600' },
+                    { label: 'Active', value: statData.active.toLocaleString(), icon: UserCheck, bg: 'bg-green-50', color: 'text-green-600' },
+                    { label: 'Expired', value: statData.expired.toLocaleString(), icon: AlertCircle, bg: 'bg-red-50', color: 'text-red-600' },
+                    { label: 'Inactive', value: statData.inactive.toLocaleString(), icon: UserX, bg: 'bg-gray-100', color: 'text-gray-600' },
+                ]);
+            }
+        } catch (error) {
+            console.error("Failed to load member status data:", error);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const filteredMembers = members.filter(member => {
+        const matchesStatus = statusFilter === 'All' || member.status === statusFilter;
+        const matchesSearch = member.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            member.plan.toLowerCase().includes(searchTerm.toLowerCase());
+        return matchesStatus && matchesSearch;
+    });
 
     const getStatusBadge = (status) => {
         switch (status) {
@@ -37,17 +63,23 @@ const MemberStatus = () => {
 
             {/* Stats Grid */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-                {stats.map((stat, idx) => (
-                    <div key={idx} className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex items-center gap-4 hover:shadow-md transition-all duration-300 staffdashboard-memberstatus-card active:scale-[0.98]">
-                        <div className={`p-4 rounded-xl ${stat.bg} ${stat.color}`}>
-                            <stat.icon size={28} />
+                {loading ? (
+                    Array(4).fill(0).map((_, idx) => (
+                        <div key={idx} className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 animate-pulse h-24"></div>
+                    ))
+                ) : (
+                    stats.map((stat, idx) => (
+                        <div key={idx} className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex items-center gap-4 hover:shadow-md transition-all duration-300 staffdashboard-memberstatus-card active:scale-[0.98]">
+                            <div className={`p-4 rounded-xl ${stat.bg} ${stat.color}`}>
+                                <stat.icon size={28} />
+                            </div>
+                            <div>
+                                <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">{stat.label}</p>
+                                <p className="text-2xl font-black text-gray-900 leading-tight">{stat.value}</p>
+                            </div>
                         </div>
-                        <div>
-                            <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">{stat.label}</p>
-                            <p className="text-2xl font-black text-gray-900 leading-tight">{stat.value}</p>
-                        </div>
-                    </div>
-                ))}
+                    ))
+                )}
             </div>
 
             {/* Table Card */}
@@ -72,43 +104,62 @@ const MemberStatus = () => {
                             type="text"
                             placeholder="Find member..."
                             className="saas-input pl-10 h-10 w-full rounded-lg border-gray-200 text-xs font-medium"
+                            value={searchTerm}
+                            onChange={(e) => setSearchTerm(e.target.value)}
                         />
                     </div>
                 </div>
 
-                <div className="overflow-x-auto">
-                    <table className="w-full text-left border-collapse">
-                        <thead className="bg-gray-50/50">
+                <div className="saas-table-wrapper">
+                    <table className="saas-table saas-table-responsive">
+                        <thead>
                             <tr>
-                                <th className="px-6 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest border-b border-gray-100">Member Name</th>
-                                <th className="px-6 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest border-b border-gray-100">Plan</th>
-                                <th className="px-6 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest border-b border-gray-100">Status</th>
-                                <th className="px-6 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest border-b border-gray-100">Expiry Date</th>
-                                <th className="px-6 py-4 border-b border-gray-100 text-right"></th>
+                                <th>Member Name</th>
+                                <th>Plan</th>
+                                <th>Status</th>
+                                <th>Expiry Date</th>
+                                <th className="text-right">Actions</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-gray-100">
-                            {members.map((row) => (
-                                <tr key={row.id} className="hover:bg-gray-50 transition-all cursor-pointer group">
-                                    <td className="px-6 py-4">
-                                        <p className="text-sm font-bold text-gray-800 tracking-tight group-hover:text-indigo-600 transition-colors">{row.name}</p>
-                                    </td>
-                                    <td className="px-6 py-4">
-                                        <p className="text-xs font-semibold text-gray-500">{row.plan}</p>
-                                    </td>
-                                    <td className="px-6 py-4">
-                                        {getStatusBadge(row.status)}
-                                    </td>
-                                    <td className="px-6 py-4">
-                                        <p className={`text-xs font-bold ${row.status === 'Expired' ? 'text-red-500' : 'text-gray-600'}`}>
-                                            {row.expiry}
-                                        </p>
-                                    </td>
-                                    <td className="px-6 py-4 text-right">
-                                        <ChevronRight size={18} className="text-gray-300 group-hover:text-indigo-400 transition-all ml-auto" />
+                            {loading ? (
+                                <tr>
+                                    <td colSpan="5" className="px-6 py-10 text-center">
+                                        <div className="flex items-center justify-center gap-2 text-indigo-600">
+                                            <div className="w-5 h-5 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
+                                            <span className="text-sm font-medium">Loading members...</span>
+                                        </div>
                                     </td>
                                 </tr>
-                            ))}
+                            ) : filteredMembers.length > 0 ? (
+                                filteredMembers.map((row) => (
+                                    <tr key={row.id} className="hover:bg-gray-50 transition-all cursor-pointer group">
+                                        <td data-label="Member Name">
+                                            <p className="text-sm font-bold text-gray-800 tracking-tight group-hover:text-indigo-600 transition-colors">{row.name}</p>
+                                        </td>
+                                        <td data-label="Plan">
+                                            <p className="text-xs font-semibold text-gray-500">{row.plan}</p>
+                                        </td>
+                                        <td data-label="Status">
+                                            {getStatusBadge(row.status)}
+                                        </td>
+                                        <td data-label="Expiry Date">
+                                            <p className={`text-xs font-bold ${row.status === 'Expired' ? 'text-red-500' : 'text-gray-600'}`}>
+                                                {row.expiry}
+                                            </p>
+                                        </td>
+                                        <td data-label="Actions" className="text-right">
+                                            <ChevronRight size={18} className="text-gray-300 group-hover:text-indigo-400 transition-all ml-auto" />
+                                        </td>
+                                    </tr>
+                                ))
+                            ) : (
+                                <tr>
+                                    <td colSpan="5" className="px-6 py-10 text-center text-gray-500 text-sm">
+                                        No members found matching your filters.
+                                    </td>
+                                </tr>
+                            )}
                         </tbody>
                     </table>
                 </div>

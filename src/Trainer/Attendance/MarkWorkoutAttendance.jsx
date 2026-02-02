@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
     Calendar,
     Clock,
@@ -6,26 +6,62 @@ import {
     User,
     CheckCircle2,
     XCircle,
-    ClockArrowUp,
     Search,
     Filter,
-    Save
+    Save,
+    Dumbbell
 } from 'lucide-react';
+import { getSessions, saveAttendance, getAssignedMembers } from '../../api/trainer/trainerApi';
 
 const MarkWorkoutAttendance = () => {
+    const [sessions, setSessions] = useState([]);
+    const [selectedSessionId, setSelectedSessionId] = useState(null);
     const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
-    const [selectedTime, setSelectedTime] = useState('07:00 AM');
-    const [selectedWorkout, setSelectedWorkout] = useState('CrossFit - Advanced');
+    const [selectedTime, setSelectedTime] = useState('Select');
+    const [selectedWorkout, setSelectedWorkout] = useState('Select Session');
+    const [members, setMembers] = useState([]);
+    const [loading, setLoading] = useState(false);
+    const [saving, setSaving] = useState(false);
+    const [searchTerm, setSearchTerm] = useState('');
 
-    // Mock Data for Members
-    const [members, setMembers] = useState([
-        { id: 1, name: 'Alex Thompson', type: 'Gold Plus', status: 'present', avatar: null },
-        { id: 2, name: 'Sarah Jenkins', type: 'Annual Elite', status: 'absent', avatar: null },
-        { id: 3, name: 'Michael Chen', type: 'Monthly Pro', status: 'late', avatar: null },
-        { id: 4, name: 'Emma Wilson', type: 'Gold Plus', status: 'present', avatar: null },
-        { id: 5, name: 'David Miller', type: 'Annual Elite', status: 'pending', avatar: null },
-        { id: 6, name: 'Priya Sharma', type: 'Monthly Pro', status: 'pending', avatar: null },
-    ]);
+    useEffect(() => {
+        loadInitialData();
+    }, []);
+
+    const loadInitialData = async () => {
+        const result = await getSessions({ limit: 100 });
+        setSessions(result?.data || []);
+        if (result?.data?.length > 0) {
+            handleSessionSelect(result.data[0]);
+        }
+    };
+
+    const handleSessionSelect = async (session) => {
+        setSelectedSessionId(session.id);
+        setSelectedDate(session.date);
+        setSelectedTime(session.time);
+        setSelectedWorkout(session.title);
+
+        setLoading(true);
+        // In real app, we'd fetch members for THIS session. 
+        // For mock, we'll just get all assigned members to simulate.
+        const result = await getAssignedMembers({ limit: 50 });
+        setMembers((result?.data || []).map(m => ({
+            ...m,
+            status: 'pending' // Default status for new session marking
+        })));
+        setLoading(false);
+    };
+
+    const handleSave = async () => {
+        if (!selectedSessionId) return;
+        setSaving(true);
+        const success = await saveAttendance(selectedSessionId, members.map(m => ({ id: m.id, status: m.status })));
+        if (success) {
+            alert("Attendance saved successfully!");
+        }
+        setSaving(false);
+    };
 
     const handleStatusChange = (memberId, status) => {
         setMembers(members.map(m => m.id === memberId ? { ...m, status } : m));
@@ -35,7 +71,7 @@ const MarkWorkoutAttendance = () => {
         switch (status) {
             case 'present': return <CheckCircle2 className="w-5 h-5 text-green-500" />;
             case 'absent': return <XCircle className="w-5 h-5 text-red-500" />;
-            case 'late': return <ClockArrowUp className="w-5 h-5 text-amber-500" />;
+            case 'late': return <Clock className="w-5 h-5 text-amber-500" />;
             default: return null;
         }
     };
@@ -52,6 +88,15 @@ const MarkWorkoutAttendance = () => {
         return `${base} bg-white border-gray-200 text-gray-600 hover:bg-gray-50 active:scale-95`;
     };
 
+    const [statusFilter, setStatusFilter] = useState('all');
+
+    const filteredMembers = members.filter(member => {
+        const matchesSearch = member.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            member.id.toString().includes(searchTerm);
+        const matchesStatus = statusFilter === 'all' || member.status === statusFilter;
+        return matchesSearch && matchesStatus;
+    });
+
     return (
         <div className="flex flex-col gap-6 animate-in fade-in duration-500">
             {/* Header Section */}
@@ -62,31 +107,35 @@ const MarkWorkoutAttendance = () => {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                    <button className="flex items-center gap-2 px-4 py-2 bg-white border border-gray-200 rounded-xl text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors shadow-sm">
-                        <Calendar size={18} className="text-blue-500" />
-                        {selectedDate}
-                        <ChevronDown size={16} />
-                    </button>
-                    <button className="flex items-center gap-2 px-4 py-2 bg-white border border-gray-200 rounded-xl text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors shadow-sm">
-                        <Clock size={18} className="text-purple-500" />
-                        {selectedTime}
-                        <ChevronDown size={16} />
-                    </button>
-                    <button className="flex items-center gap-2 px-4 py-2 bg-white border border-gray-200 rounded-xl text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors shadow-sm">
-                        <DumbbellIcon size={18} className="text-orange-500" />
-                        {selectedWorkout}
-                        <ChevronDown size={16} />
-                    </button>
+                    <div className="relative group">
+                        <button className="flex items-center gap-2 px-4 py-2 bg-white border border-gray-200 rounded-xl text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors shadow-sm">
+                            <Dumbbell size={18} className="text-blue-500" />
+                            {selectedWorkout}
+                            <ChevronDown size={16} />
+                        </button>
+                        <div className="absolute top-full mt-2 left-0 min-w-[250px] bg-white border border-gray-100 rounded-2xl shadow-xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-[100] max-h-[300px] overflow-y-auto p-2">
+                            {sessions.map(s => (
+                                <button
+                                    key={s.id}
+                                    onClick={() => handleSessionSelect(s)}
+                                    className="w-full text-left p-3 hover:bg-gray-50 rounded-xl transition-colors flex flex-col"
+                                >
+                                    <span className="font-bold text-gray-900 text-sm">{s.title}</span>
+                                    <span className="text-xs text-gray-400">{s.date} • {s.time}</span>
+                                </button>
+                            ))}
+                        </div>
+                    </div>
                 </div>
             </div>
 
             {/* Quick Summary Cards */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                 {[
-                    { label: 'Total Enrolled', value: '45', color: 'blue' },
-                    { label: 'Present Today', value: '38', color: 'green' },
-                    { label: 'Absent', value: '4', color: 'red' },
-                    { label: 'Late', value: '3', color: 'amber' }
+                    { label: 'Total Enrolled', value: members.length.toString(), color: 'blue' },
+                    { label: 'Present Today', value: members.filter(m => m.status === 'present').length.toString(), color: 'green' },
+                    { label: 'Absent', value: members.filter(m => m.status === 'absent').length.toString(), color: 'red' },
+                    { label: 'Late', value: members.filter(m => m.status === 'late').length.toString(), color: 'amber' }
                 ].map((stat, i) => (
                     <div key={i} className="bg-white p-4 rounded-2xl border border-gray-100 shadow-sm">
                         <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider">{stat.label}</p>
@@ -103,12 +152,28 @@ const MarkWorkoutAttendance = () => {
                         type="text"
                         placeholder="Search member by name or ID..."
                         className="w-full pl-10 pr-4 py-2.5 bg-gray-50 border-none rounded-xl focus:ring-2 focus:ring-blue-500 transition-all outline-none"
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
                     />
                 </div>
-                <button className="flex items-center justify-center gap-2 px-4 py-2 border border-gray-200 rounded-xl text-sm font-medium text-gray-700 hover:bg-gray-50">
-                    <Filter size={18} />
-                    Filters
-                </button>
+
+                <div className="relative group/filter">
+                    <button className="flex items-center justify-center gap-2 px-4 py-2.5 border border-gray-200 rounded-xl text-sm font-medium text-gray-700 hover:bg-gray-50 h-full w-full sm:w-auto">
+                        <Filter size={18} />
+                        Status: {statusFilter.charAt(0).toUpperCase() + statusFilter.slice(1)}
+                    </button>
+                    <div className="absolute top-full mt-2 right-0 min-w-[150px] bg-white border border-gray-100 rounded-xl shadow-xl opacity-0 invisible group-hover/filter:opacity-100 group-hover/filter:visible transition-all z-[100] p-1">
+                        {['all', 'present', 'absent', 'late', 'pending'].map(status => (
+                            <button
+                                key={status}
+                                onClick={() => setStatusFilter(status)}
+                                className={`w-full text-left px-4 py-2 hover:bg-gray-50 rounded-lg text-sm font-medium transition-colors ${statusFilter === status ? 'text-blue-600 bg-blue-50' : 'text-gray-700'}`}
+                            >
+                                {status.charAt(0).toUpperCase() + status.slice(1)}
+                            </button>
+                        ))}
+                    </div>
+                </div>
             </div>
 
             {/* Member List - Mobile Cards / Desktop Table */}
@@ -124,93 +189,107 @@ const MarkWorkoutAttendance = () => {
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-gray-100">
-                            {members.map((member) => (
-                                <tr key={member.id} className="hover:bg-gray-50/50 transition-colors">
-                                    <td className="px-6 py-4">
-                                        <div className="flex items-center gap-3">
-                                            <div className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 font-bold">
-                                                {member.name.charAt(0)}
+                            {filteredMembers.length > 0 ? (
+                                filteredMembers.map((member) => (
+                                    <tr key={member.id} className="hover:bg-gray-50/50 transition-colors">
+                                        <td className="px-6 py-4">
+                                            <div className="flex items-center gap-3">
+                                                <div className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 font-bold">
+                                                    {member.name.charAt(0)}
+                                                </div>
+                                                <div>
+                                                    <p className="text-sm font-semibold text-gray-900">{member.name}</p>
+                                                    <p className="text-xs text-gray-500">ID: #M-102{member.id}</p>
+                                                </div>
                                             </div>
-                                            <div>
-                                                <p className="text-sm font-semibold text-gray-900">{member.name}</p>
-                                                <p className="text-xs text-gray-500">ID: #M-102{member.id}</p>
+                                        </td>
+                                        <td className="px-6 py-4">
+                                            <span className="px-2.5 py-1 bg-gray-100 text-gray-600 rounded-lg text-xs font-semibold">
+                                                {member.type}
+                                            </span>
+                                        </td>
+                                        <td className="px-6 py-4">
+                                            <div className="flex items-center justify-center gap-3">
+                                                <button
+                                                    onClick={() => handleStatusChange(member.id, 'present')}
+                                                    className={getStatusClasses(member.status, 'present')}
+                                                >
+                                                    <CheckCircle2 size={16} /> Present
+                                                </button>
+                                                <button
+                                                    onClick={() => handleStatusChange(member.id, 'absent')}
+                                                    className={getStatusClasses(member.status, 'absent')}
+                                                >
+                                                    <XCircle size={16} /> Absent
+                                                </button>
+                                                <button
+                                                    onClick={() => handleStatusChange(member.id, 'late')}
+                                                    className={getStatusClasses(member.status, 'late')}
+                                                >
+                                                    <Clock size={16} /> Late
+                                                </button>
                                             </div>
-                                        </div>
-                                    </td>
-                                    <td className="px-6 py-4">
-                                        <span className="px-2.5 py-1 bg-gray-100 text-gray-600 rounded-lg text-xs font-semibold">
-                                            {member.type}
-                                        </span>
-                                    </td>
-                                    <td className="px-6 py-4">
-                                        <div className="flex items-center justify-center gap-3">
-                                            <button
-                                                onClick={() => handleStatusChange(member.id, 'present')}
-                                                className={getStatusClasses(member.status, 'present')}
-                                            >
-                                                <CheckCircle2 size={16} /> Present
-                                            </button>
-                                            <button
-                                                onClick={() => handleStatusChange(member.id, 'absent')}
-                                                className={getStatusClasses(member.status, 'absent')}
-                                            >
-                                                <XCircle size={16} /> Absent
-                                            </button>
-                                            <button
-                                                onClick={() => handleStatusChange(member.id, 'late')}
-                                                className={getStatusClasses(member.status, 'late')}
-                                            >
-                                                <ClockArrowUp size={16} /> Late
-                                            </button>
-                                        </div>
+                                        </td>
+                                    </tr>
+                                ))
+                            ) : (
+                                <tr>
+                                    <td colSpan="3" className="px-6 py-10 text-center text-gray-500">
+                                        No members found matching your search.
                                     </td>
                                 </tr>
-                            ))}
+                            )}
                         </tbody>
                     </table>
                 </div>
 
                 {/* Mobile/Tablet View (Cards) */}
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:hidden divide-y divide-gray-100">
-                    {members.map((member) => (
-                        <div key={member.id} className="p-4 flex flex-col gap-4">
-                            <div className="flex items-center justify-between">
-                                <div className="flex items-center gap-3">
-                                    <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white font-bold text-lg shadow-sm">
-                                        {member.name.charAt(0)}
+                    {filteredMembers.length > 0 ? (
+                        filteredMembers.map((member) => (
+                            <div key={member.id} className="p-4 flex flex-col gap-4">
+                                <div className="flex items-center justify-between">
+                                    <div className="flex items-center gap-3">
+                                        <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white font-bold text-lg shadow-sm">
+                                            {member.name.charAt(0)}
+                                        </div>
+                                        <div>
+                                            <p className="font-bold text-gray-900">{member.name}</p>
+                                            <p className="text-xs text-gray-500">{member.type}</p>
+                                        </div>
                                     </div>
-                                    <div>
-                                        <p className="font-bold text-gray-900">{member.name}</p>
-                                        <p className="text-xs text-gray-500">{member.type}</p>
+                                    <div className="p-2 bg-gray-50 rounded-xl">
+                                        {getStatusIcon(member.status) || <Clock size={20} className="text-gray-300" />}
                                     </div>
                                 </div>
-                                <div className="p-2 bg-gray-50 rounded-xl">
-                                    {getStatusIcon(member.status) || <Clock size={20} className="text-gray-300" />}
-                                </div>
-                            </div>
 
-                            <div className="grid grid-cols-3 gap-2">
-                                <button
-                                    onClick={() => handleStatusChange(member.id, 'present')}
-                                    className={`${getStatusClasses(member.status, 'present')} text-xs`}
-                                >
-                                    Present
-                                </button>
-                                <button
-                                    onClick={() => handleStatusChange(member.id, 'absent')}
-                                    className={`${getStatusClasses(member.status, 'absent')} text-xs`}
-                                >
-                                    Absent
-                                </button>
-                                <button
-                                    onClick={() => handleStatusChange(member.id, 'late')}
-                                    className={`${getStatusClasses(member.status, 'late')} text-xs`}
-                                >
-                                    Late
-                                </button>
+                                <div className="grid grid-cols-3 gap-2">
+                                    <button
+                                        onClick={() => handleStatusChange(member.id, 'present')}
+                                        className={`${getStatusClasses(member.status, 'present')} text-xs`}
+                                    >
+                                        Present
+                                    </button>
+                                    <button
+                                        onClick={() => handleStatusChange(member.id, 'absent')}
+                                        className={`${getStatusClasses(member.status, 'absent')} text-xs`}
+                                    >
+                                        Absent
+                                    </button>
+                                    <button
+                                        onClick={() => handleStatusChange(member.id, 'late')}
+                                        className={`${getStatusClasses(member.status, 'late')} text-xs`}
+                                    >
+                                        Late
+                                    </button>
+                                </div>
                             </div>
+                        ))
+                    ) : (
+                        <div className="p-10 text-center text-gray-500">
+                            No members found.
                         </div>
-                    ))}
+                    )}
                 </div>
             </div>
 
@@ -222,12 +301,20 @@ const MarkWorkoutAttendance = () => {
                 <div className="bg-gray-900/95 backdrop-blur-sm text-white px-6 py-4 rounded-2xl shadow-2xl border border-white/10 flex items-center justify-between gap-8">
                     <div className="hidden md:flex flex-col">
                         <p className="text-xs text-gray-400 font-medium">Progress</p>
-                        <p className="text-sm font-bold">4/6 Members Marked</p>
+                        <p className="text-sm font-bold">{members.filter(m => m.status !== 'pending').length}/{members.length} Members Marked</p>
                     </div>
                     <div className="h-full w-px bg-white/10 hidden md:block"></div>
-                    <button className="flex items-center justify-center gap-2 px-8 py-2 bg-blue-600 hover:bg-blue-500 active:scale-95 transition-all text-white font-bold rounded-xl shadow-lg shadow-blue-500/25 w-full md:w-auto">
-                        <Save size={18} />
-                        Save Attendance
+                    <button
+                        onClick={handleSave}
+                        disabled={saving || !selectedSessionId}
+                        className="flex items-center justify-center gap-2 px-8 py-2 bg-blue-600 hover:bg-blue-500 active:scale-95 transition-all text-white font-bold rounded-xl shadow-lg shadow-blue-500/25 w-full md:w-auto disabled:opacity-50"
+                    >
+                        {saving ? (
+                            <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                        ) : (
+                            <Save size={18} />
+                        )}
+                        {saving ? 'Saving...' : 'Save Attendance'}
                     </button>
                 </div>
             </div>
@@ -235,21 +322,5 @@ const MarkWorkoutAttendance = () => {
     );
 };
 
-// Simple Dumbbell icon fix
-const DumbbellIcon = ({ size, className }) => (
-    <svg
-        width={size}
-        height={size}
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        className={className}
-    >
-        <path d="M6 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" /><path d="M18 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" /><path d="M14 12H10" /><path d="m2 18 3-3" /><path d="m19 9 3-3" /><path d="m2 6 3 3" /><path d="m19 15 3 3" />
-    </svg>
-);
 
 export default MarkWorkoutAttendance;

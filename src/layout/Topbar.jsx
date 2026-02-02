@@ -18,20 +18,7 @@ const Topbar = ({ toggleSidebar, collapsed }) => {
     }
 
     return (
-        <header style={{
-            height: 'var(--topbar-height)',
-            position: 'fixed',
-            top: 0,
-            right: 0,
-            left: collapsed ? 'var(--sidebar-collapsed-width)' : 'var(--sidebar-width)',
-            backgroundColor: 'var(--bg-body)',
-            padding: '0.75rem 1.5rem',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            transition: 'left var(--transition-normal)',
-            zIndex: 900
-        }}>
+        <header className="topbar">
             {/* Floating Card Design */}
             <div style={{
                 width: '100%',
@@ -55,17 +42,10 @@ const Topbar = ({ toggleSidebar, collapsed }) => {
                         <Menu size={20} />
                     </button>
 
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-secondary)' }}>
-                        <Search size={18} />
-                        <span style={{ fontSize: '0.9rem', display: 'none' }}>Search (Ctrl+/)</span>
-                    </div>
                 </div>
 
                 {/* Right Side */}
                 <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                    <button className="btn" style={{ padding: '0.5rem', background: 'transparent', color: 'var(--text-primary)' }}>
-                        <Bell size={20} />
-                    </button>
 
                     <div style={{ position: 'relative' }}>
                         <div

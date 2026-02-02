@@ -5,17 +5,70 @@ import './TailwindFallback.css';
 
 const HardwareLogs = () => {
     const [hardwareLogs, setHardwareLogs] = useState([]);
-    const [loading, setLoading] = useState(true);
+    const [loading, setLoading] = useState(false);
+    const [initialLoading, setInitialLoading] = useState(true);
+    const [filter, setFilter] = useState({
+        search: '',
+        type: '',
+        status: ''
+    });
+    const [currentPage, setCurrentPage] = useState(1);
+    const itemsPerPage = 5;
 
     useEffect(() => {
-        loadLogs();
+        loadLogs(true);
     }, []);
 
-    const loadLogs = async () => {
-        setLoading(true);
+    useEffect(() => {
+        setCurrentPage(1);
+    }, [filter]);
+
+    const loadLogs = async (isInitial = false) => {
+        if (isInitial) setInitialLoading(true);
+        else setLoading(true);
+
+        // Simulate network delay for visible loading state
+        await new Promise(resolve => setTimeout(resolve, 800));
+
         const data = await fetchHardwareLogs();
         setHardwareLogs(data);
-        setLoading(false);
+
+        if (isInitial) setInitialLoading(false);
+        else setLoading(false);
+    };
+
+    const handleRefresh = () => {
+        loadLogs();
+    };
+
+    const handleFilterChange = (e) => {
+        const { name, value } = e.target;
+        setFilter(prev => ({ ...prev, [name]: value }));
+    };
+
+    const filteredLogs = hardwareLogs.filter(log => {
+        const matchesSearch = log.name.toLowerCase().includes(filter.search.toLowerCase()) ||
+            log.message.toLowerCase().includes(filter.search.toLowerCase());
+        const matchesType = filter.type === '' || log.type.toLowerCase().includes(filter.type.toLowerCase());
+        const matchesStatus = filter.status === '' || log.status === filter.status;
+
+        return matchesSearch && matchesType && matchesStatus;
+    });
+
+    const totalPages = Math.ceil(filteredLogs.length / itemsPerPage);
+    const startIndex = (currentPage - 1) * itemsPerPage;
+    const paginatedLogs = filteredLogs.slice(startIndex, startIndex + itemsPerPage);
+
+    const handlePrevPage = () => {
+        if (currentPage > 1) setCurrentPage(currentPage - 1);
+    };
+
+    const handleNextPage = () => {
+        if (currentPage < totalPages) setCurrentPage(currentPage + 1);
+    };
+
+    const handlePageClick = (page) => {
+        setCurrentPage(page);
     };
 
     const getStatusBadge = (status) => {
@@ -32,8 +85,8 @@ const HardwareLogs = () => {
         }
     };
 
-    if (loading) {
-        return <div className="p-6 text-center">Loading hardware logs...</div>;
+    if (initialLoading) {
+        return <div className="p-12 text-center text-gray-500">Loading hardware logs...</div>;
     }
 
     return (
@@ -43,8 +96,13 @@ const HardwareLogs = () => {
                     <h1 className="text-xl font-bold text-gray-800">Hardware Logs</h1>
                     <p className="text-sm text-gray-500 mt-1">Monitor device connectivity and events</p>
                 </div>
-                <button className="saas-btn saas-btn-primary shadow-lg mt-4 md:mt-0">
-                    <RefreshCw size={16} className="mr-2" /> Refresh Logs
+                <button
+                    onClick={handleRefresh}
+                    className="saas-btn saas-btn-primary shadow-lg mt-4 md:mt-0"
+                    disabled={loading}
+                >
+                    <RefreshCw size={16} className={`mr-2 ${loading ? 'animate-spin' : ''}`} />
+                    {loading ? 'Refreshing...' : 'Refresh Logs'}
                 </button>
             </div>
 
@@ -55,17 +113,33 @@ const HardwareLogs = () => {
                         <Search size={18} className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
                         <input
                             type="text"
+                            name="search"
+                            value={filter.search}
+                            onChange={handleFilterChange}
                             placeholder="Search by device name..."
                             className="saas-input pl-10"
                         />
                     </div>
-                    <select className="saas-select">
+                    <select
+                        name="type"
+                        value={filter.type}
+                        onChange={handleFilterChange}
+                        className="saas-select"
+                    >
                         <option value="">All Types</option>
                         <option value="Biometric">Biometric</option>
-                        <option value="RFID">RFID</option>
+                        <option value="Card Reader">Card Reader</option>
+                        <option value="Access Controller">Access Controller</option>
+                        <option value="Turnstile">Turnstile</option>
                         <option value="Controller">Controller</option>
+                        <option value="RFID">RFID</option>
                     </select>
-                    <select className="saas-select">
+                    <select
+                        name="status"
+                        value={filter.status}
+                        onChange={handleFilterChange}
+                        className="saas-select"
+                    >
                         <option value="">All Statuses</option>
                         <option value="connected">Connected</option>
                         <option value="disconnected">Disconnected</option>
@@ -77,7 +151,7 @@ const HardwareLogs = () => {
             {/* Logs Table */}
             <div className="saas-card p-0 overflow-hidden animate-slide-up delay-200">
                 <div className="saas-table-wrapper">
-                    <table className="saas-table">
+                    <table className="saas-table saas-table-responsive">
                         <thead>
                             <tr>
                                 <th>Device Name</th>
@@ -88,24 +162,68 @@ const HardwareLogs = () => {
                             </tr>
                         </thead>
                         <tbody>
-                            {hardwareLogs.map((log) => (
-                                <tr key={log.id}>
-                                    <td>
-                                        <div className="flex items-center gap-3">
-                                            <div className="w-8 h-8 rounded bg-gray-100 flex items-center justify-center text-gray-600">
-                                                <Server size={16} />
+                            {paginatedLogs.length > 0 ? (
+                                paginatedLogs.map((log) => (
+                                    <tr key={log.id}>
+                                        <td data-label="Device Name">
+                                            <div className="flex items-center gap-3">
+                                                <div className="w-8 h-8 rounded bg-gray-100 flex items-center justify-center text-gray-600">
+                                                    <Server size={16} />
+                                                </div>
+                                                <span className="font-medium text-gray-800">{log.name}</span>
                                             </div>
-                                            <span className="font-medium text-gray-800">{log.name}</span>
-                                        </div>
+                                        </td>
+                                        <td data-label="Device Type" className="text-sm text-gray-600">{log.type}</td>
+                                        <td data-label="Status">{getStatusBadge(log.status)}</td>
+                                        <td data-label="Log Message" className="text-sm text-gray-700">{log.message}</td>
+                                        <td data-label="Date & Time" className="text-gray-500 text-sm font-mono">{log.date}</td>
+                                    </tr>
+                                ))
+                            ) : (
+                                <tr>
+                                    <td colSpan="5" className="px-6 py-12 text-center text-gray-500">
+                                        No hardware logs found matching your filters.
                                     </td>
-                                    <td className="text-sm text-gray-600">{log.type}</td>
-                                    <td>{getStatusBadge(log.status)}</td>
-                                    <td className="text-sm text-gray-700">{log.message}</td>
-                                    <td className="text-gray-500 text-sm font-mono">{log.date}</td>
                                 </tr>
-                            ))}
+                            )}
                         </tbody>
                     </table>
+                </div>
+
+                {/* Pagination */}
+                <div className="p-4 border-t border-gray-100 flex justify-between items-center bg-gray-50">
+                    <span className="text-sm text-gray-500">
+                        {filteredLogs.length > 0 ? (
+                            `Showing ${startIndex + 1} to ${Math.min(startIndex + itemsPerPage, filteredLogs.length)} of ${filteredLogs.length} logs`
+                        ) : (
+                            'No logs'
+                        )}
+                    </span>
+                    <div className="flex gap-2">
+                        <button
+                            className="saas-btn saas-btn-secondary py-1 px-3 text-xs disabled:opacity-50"
+                            onClick={handlePrevPage}
+                            disabled={currentPage === 1}
+                        >
+                            Previous
+                        </button>
+                        {[...Array(totalPages)].map((_, index) => (
+                            <button
+                                key={index + 1}
+                                className={`saas-btn py-1 px-3 text-xs transition-colors ${currentPage === index + 1 ? 'saas-btn-primary' : 'saas-btn-secondary'}`}
+                                onClick={() => handlePageClick(index + 1)}
+                            >
+                                {index + 1}
+                            </button>
+                        ))}
+                        <button
+                            className="saas-btn saas-btn-secondary py-1 px-3 text-xs disabled:opacity-50"
+                            onClick={handleNextPage}
+                            disabled={currentPage >= totalPages || totalPages === 0}
+                        >
+                            Next
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>

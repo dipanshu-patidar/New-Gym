@@ -25,6 +25,12 @@ import HardwareSettings from './Superadmin/GeneralSettings/HardwareSettings';
 import ActivityLogs from './Superadmin/AuditLogs/ActivityLogs';
 import HardwareLogs from './Superadmin/AuditLogs/HardwareLogs';
 import ErrorLogs from './Superadmin/AuditLogs/ErrorLogs';
+import SuperadminProfile from './Superadmin/Profile/MyProfile';
+import ManagerProfile from './Manager/Profile/MyProfile';
+import StaffProfile from './Staff/Profile/MyProfile';
+import TrainerProfile from './Trainer/Profile/MyProfile';
+import MemberProfilePage from './Member/Profile/MyProfile';
+import { ROLES } from './config/roles';
 
 // Manager Pages
 import LiveCheckInMonitor from './Manager/Attendance/LiveCheckInMonitor';
@@ -46,6 +52,7 @@ import MemberCheckOut from './Staff/AttendanceCheckIn/MemberCheckOut';
 import TodaysCheckIns from './Staff/AttendanceCheckIn/TodaysCheckIns';
 import BlockedEntryAlerts from './Staff/AttendanceCheckIn/BlockedEntryAlerts';
 import MemberLookup from './Staff/Members/MemberLookup';
+import MemberProfile from './Staff/Members/MemberProfile';
 import MemberStatusStaff from './Staff/Members/MemberStatus';
 import AssignLocker from './Staff/Lockers/AssignLocker';
 import ReleaseLocker from './Staff/Lockers/ReleaseLocker';
@@ -64,8 +71,27 @@ import MemberProfileView from './Trainer/Members/MemberProfileView';
 import SessionCalendar from './Trainer/Sessions/SessionCalendar';
 import UpcomingSessions from './Trainer/Sessions/UpcomingSessions';
 
+// Member Pages
+import MemberDashboard from './Member/Dashboard/MemberDashboard';
+import MemberCheckInPage from './Member/CheckIn/MemberCheckIn';
+import MyMembership from './Member/Membership/MyMembership';
+import MemberWallet from './Member/Wallet/MemberWallet';
+import MemberBookings from './Member/Bookings/MemberBookings';
+import MemberPayments from './Member/Payments/MemberPayments';
+
+// --- PROFILE DISPATCHER ---
+const ProfileDispatcher = ({ role }) => {
+  switch (role) {
+    case ROLES.SUPER_ADMIN: return <SuperadminProfile />;
+    case ROLES.MANAGER: return <ManagerProfile />;
+    case ROLES.STAFF: return <StaffProfile />;
+    case ROLES.TRAINER: return <TrainerProfile />;
+    case ROLES.MEMBER: return <MemberProfilePage />;
+    default: return <Navigate to="/dashboard" />;
+  }
+};
+
 // Config & Styles
-import { ROLES } from './config/roles';
 import './styles/GlobalDesign.css';
 
 export default function App() {
@@ -122,6 +148,7 @@ export default function App() {
         <Route path="staff/attendance/today" element={<TodaysCheckIns />} />
         <Route path="staff/attendance/blocked-alerts" element={<BlockedEntryAlerts />} />
         <Route path="staff/members/lookup" element={<MemberLookup />} />
+        <Route path="staff/members/:id" element={<MemberProfile />} />
         <Route path="staff/members/status" element={<MemberStatusStaff />} />
         <Route path="staff/lockers/assign" element={<AssignLocker />} />
         <Route path="staff/lockers/release" element={<ReleaseLocker />} />
@@ -132,6 +159,10 @@ export default function App() {
         <Route path="staff/reports/daily-attendance" element={<DailyAttendanceReportStaff />} />
         <Route path="staff/reports/booking" element={<BookingReportStaff />} />
 
+        {/* Branch Admin Features (Mapping to existing components) */}
+        <Route path="lockers/assign" element={<AssignLocker />} />
+        <Route path="lockers/release" element={<ReleaseLocker />} />
+
         {/* Trainer Features */}
         <Route path="trainer/attendance/mark" element={<MarkWorkoutAttendance />} />
         <Route path="trainer/attendance/history" element={<SessionHistory />} />
@@ -139,6 +170,17 @@ export default function App() {
         <Route path="trainer/members/profile-view" element={<MemberProfileView />} />
         <Route path="trainer/sessions/calendar" element={<SessionCalendar />} />
         <Route path="trainer/sessions/upcoming" element={<UpcomingSessions />} />
+
+        {/* Member Features */}
+        <Route path="home" element={<MemberDashboard />} />
+        <Route path="check-in" element={<MemberCheckInPage />} />
+        <Route path="membership" element={<MyMembership />} />
+        <Route path="wallet" element={<MemberWallet />} />
+        <Route path="bookings" element={<MemberBookings />} />
+        <Route path="payments" element={<MemberPayments />} />
+
+        {/* Global / Profile */}
+        <Route path="profile/me" element={<ProfileDispatcher role={currentRole} />} />
       </Route>
 
       {/* 3. FALLBACK */}

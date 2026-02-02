@@ -111,22 +111,22 @@ const PlansList = () => {
 
             {/* Table */}
             {filteredPlans.length > 0 ? (
-                <div className="planslist-table-wrapper">
-                    <table className="planslist-table">
+                <div className="saas-table-wrapper">
+                    <table className="saas-table saas-table-responsive">
                         <thead>
                             <tr>
                                 <th>Plan Name</th>
                                 <th>Price / Billing Cycle</th>
                                 <th>Active Users</th>
                                 <th>Status</th>
-                                <th>Actions</th>
+                                <th className="text-right">Actions</th>
                             </tr>
                         </thead>
                         <tbody>
                             {filteredPlans.map((plan) => (
                                 <tr key={plan.id}>
-                                    <td style={{ fontWeight: 500 }}>{plan.planName}</td>
-                                    <td>
+                                    <td data-label="Plan Name" style={{ fontWeight: 500 }}>{plan.planName}</td>
+                                    <td data-label="Price / Cycle">
                                         <span className="planslist-price">
                                             {formatPrice(plan.price)}
                                         </span>
@@ -134,32 +134,32 @@ const PlansList = () => {
                                             / {plan.billingCycle}
                                         </span>
                                     </td>
-                                    <td>{plan.activeUsers} users</td>
-                                    <td>
+                                    <td data-label="Active Users">{plan.activeUsers} users</td>
+                                    <td data-label="Status">
                                         <span className={`plans-status-badge plans-status-${plan.status}`}>
                                             {plan.status.charAt(0).toUpperCase() + plan.status.slice(1)}
                                         </span>
                                     </td>
-                                    <td>
-                                        <div className="planslist-row-actions">
+                                    <td data-label="Actions">
+                                        <div className="flex items-center justify-end gap-2">
                                             <button
-                                                className="planslist-btn-edit"
+                                                className="saas-btn saas-btn-secondary py-1 px-2 text-xs"
                                                 onClick={() => handleEdit(plan.id)}
                                                 title="Edit Plan"
                                             >
-                                                <Edit size={16} />
+                                                <Edit size={14} className="mr-1" />
                                                 Edit
                                             </button>
                                             <button
-                                                className="planslist-btn-viewfeatures"
+                                                className="saas-btn saas-btn-secondary py-1 px-2 text-xs"
                                                 onClick={() => handleViewFeatures(plan.id)}
                                                 title="View Features"
                                             >
-                                                <Settings size={16} />
+                                                <Settings size={14} className="mr-1" />
                                                 Features
                                             </button>
                                             <button
-                                                className="planslist-btn-delete"
+                                                className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
                                                 onClick={() => handleDelete(plan.id)}
                                                 title="Delete Plan"
                                             >

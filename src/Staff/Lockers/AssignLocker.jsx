@@ -1,26 +1,44 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Lock, User, Calendar, FileText, CheckCircle } from 'lucide-react';
 import '../../styles/GlobalDesign.css';
+import { getLockers, assignLocker } from '../../api/staff/lockerApi';
 
 const AssignLocker = () => {
     const [formData, setFormData] = useState({
         memberName: '',
-        lockerNumber: '',
+        lockerId: '',
         expiryDate: '',
         notes: ''
     });
 
-    const lockers = ['L-101', 'L-102', 'L-105', 'L-108', 'L-110', 'L-112'];
+    const [availableLockers, setAvailableLockers] = useState([]);
     const members = ['Rahul Sharma', 'Vikram Malhotra', 'Sneha Gupta', 'Amit Verma'];
+
+    useEffect(() => {
+        const fetchLockers = async () => {
+            const allLockers = await getLockers();
+            setAvailableLockers(allLockers.filter(l => l.status === 'Available'));
+        };
+        fetchLockers();
+    }, []);
 
     const handleChange = (e) => {
         const { name, value } = e.target;
         setFormData(prev => ({ ...prev, [name]: value }));
     };
 
-    const handleSubmit = (e) => {
+    const handleSubmit = async (e) => {
         e.preventDefault();
-        console.log('Locker Assigned:', formData);
+        const result = await assignLocker(formData.lockerId, "mock-mem-id", formData.memberName);
+
+        if (result.success) {
+            alert(result.message);
+            setFormData({ memberName: '', lockerId: '', expiryDate: '', notes: '' });
+            const allLockers = await getLockers();
+            setAvailableLockers(allLockers.filter(l => l.status === 'Available'));
+        } else {
+            alert(result.message);
+        }
     };
 
     return (
@@ -60,14 +78,14 @@ const AssignLocker = () => {
                                         Locker Number
                                     </label>
                                     <select
-                                        name="lockerNumber"
+                                        name="lockerId"
                                         className="saas-select w-full h-11 px-4 rounded-xl border-gray-200 focus:ring-2 focus:ring-blue-500 transition-all text-sm bg-gray-50/50"
-                                        value={formData.lockerNumber}
+                                        value={formData.lockerId}
                                         onChange={handleChange}
                                         required
                                     >
                                         <option value="">Select Locker</option>
-                                        {lockers.map(l => <option key={l} value={l}>{l}</option>)}
+                                        {availableLockers.map(l => <option key={l.id} value={l.id}>{l.number}</option>)}
                                     </select>
                                 </div>
 
@@ -123,3 +141,4 @@ const AssignLocker = () => {
 };
 
 export default AssignLocker;
+

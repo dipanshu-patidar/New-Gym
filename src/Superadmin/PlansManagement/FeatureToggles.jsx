@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Save } from 'lucide-react';
 import '../PlansManagement/PlansManagement.css';
 import { fetchPlans, togglePlanFeature } from '../../api/superAdminApi';
 
 const FeatureToggles = () => {
+    const navigate = useNavigate();
     const [selectedPlan, setSelectedPlan] = useState('');
     const [isSaving, setIsSaving] = useState(false);
     const [plans, setPlans] = useState([]);
@@ -81,7 +83,7 @@ const FeatureToggles = () => {
 
             setIsSaving(false);
             alert('Features updated successfully!');
-            loadPlans(); // Refresh local data
+            navigate('/plans/list');
         } catch (error) {
             console.error('Error saving features:', error);
             alert('Failed to save features');

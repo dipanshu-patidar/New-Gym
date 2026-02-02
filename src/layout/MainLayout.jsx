@@ -1,40 +1,39 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Sidebar from './Sidebar';
 import Topbar from './Topbar';
 import { Outlet } from 'react-router-dom';
 
 const MainLayout = ({ role }) => {
-    const [collapsed, setCollapsed] = useState(false);
+    const [collapsed, setCollapsed] = useState(window.innerWidth < 1024);
+    const [isMobile, setIsMobile] = useState(window.innerWidth < 1024);
+
+    useEffect(() => {
+        const handleResize = () => {
+            const mobile = window.innerWidth < 1024;
+            setIsMobile(mobile);
+            if (mobile) setCollapsed(true);
+        };
+        window.addEventListener('resize', handleResize);
+        return () => window.removeEventListener('resize', handleResize);
+    }, []);
 
     const toggleSidebar = () => {
         setCollapsed(!collapsed);
     };
 
     return (
-        <div className="layout-wrapper" style={{ minHeight: '100vh', display: 'flex', backgroundColor: 'var(--bg-body)' }}>
+        <div className={`layout-wrapper ${collapsed ? 'sidebar-collapsed' : 'mobile-sidebar-open'}`}>
+            {/* Mobile Overlay */}
+            <div className="mobile-overlay" onClick={toggleSidebar} />
+
             {/* Sidebar */}
-            <Sidebar role={role} collapsed={collapsed} toggleSidebar={toggleSidebar} />
+            <Sidebar role={role} collapsed={collapsed} toggleSidebar={toggleSidebar} isMobile={isMobile} />
 
             {/* Main Content */}
-            <div
-                className="layout-page"
-                style={{
-                    flex: 1,
-                    display: 'flex',
-                    flexDirection: 'column',
-                    marginLeft: collapsed ? 'var(--sidebar-collapsed-width)' : 'var(--sidebar-width)',
-                    transition: 'margin-left var(--transition-normal)'
-                }}
-            >
+            <div className="layout-page">
                 <Topbar toggleSidebar={toggleSidebar} collapsed={collapsed} />
 
-                <div className="content-wrapper" style={{
-                    padding: 'calc(var(--topbar-height) + 1.5rem) 1.5rem 1.5rem 1.5rem',
-                    minHeight: '100vh' // Ensure full height
-                }}>
-                    {/* This is where page content will render */}
-
-
+                <div className="content-wrapper">
                     <Outlet />
                 </div>
             </div>

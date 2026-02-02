@@ -1,35 +1,33 @@
 import React, { useState } from 'react';
 import { Search, QrCode, User, Calendar, AlertCircle, CheckCircle } from 'lucide-react';
 import '../../styles/GlobalDesign.css';
+import { searchMember, checkInMember } from '../../api/staff/memberCheckInApi';
 
 const MemberCheckIn = () => {
     const [searchQuery, setSearchQuery] = useState('');
     const [foundMember, setFoundMember] = useState(null);
     const [isExpired, setIsExpired] = useState(false);
 
-    const handleSearch = (e) => {
+    const handleSearch = async (e) => {
         e.preventDefault();
-        // Mock Search Result
-        if (searchQuery.toLowerCase() === 'rahul') {
-            setFoundMember({
-                name: 'Rahul Sharma',
-                id: 'MEM-101',
-                phone: '9876543210',
-                status: 'Active',
-                expiry: '2025-12-30'
-            });
-            setIsExpired(false);
-        } else if (searchQuery.toLowerCase() === 'amit') {
-            setFoundMember({
-                name: 'Amit Verma',
-                id: 'MEM-103',
-                phone: '9876543212',
-                status: 'Expired',
-                expiry: '2025-01-15'
-            });
-            setIsExpired(true);
+        const member = await searchMember(searchQuery);
+        if (member) {
+            setFoundMember(member);
+            setIsExpired(member.status === 'Expired');
         } else {
             setFoundMember(null);
+            alert("No member found");
+        }
+    };
+
+    const handleCheckIn = async () => {
+        if (foundMember) {
+            const result = await checkInMember(foundMember.id);
+            if (result.success) {
+                alert(result.message);
+                setFoundMember(null);
+                setSearchQuery('');
+            }
         }
     };
 
@@ -108,7 +106,9 @@ const MemberCheckIn = () => {
                             </div>
                         ) : (
                             <div className="mt-8">
-                                <button className="w-full h-14 bg-green-500 hover:bg-green-600 text-white rounded-xl shadow-xl shadow-green-100 font-black text-lg transition-all flex items-center justify-center gap-2 active:scale-95">
+                                <button
+                                    onClick={handleCheckIn}
+                                    className="w-full h-14 bg-green-500 hover:bg-green-600 text-white rounded-xl shadow-xl shadow-green-100 font-black text-lg transition-all flex items-center justify-center gap-2 active:scale-95">
                                     <CheckCircle size={24} />
                                     Check In
                                 </button>

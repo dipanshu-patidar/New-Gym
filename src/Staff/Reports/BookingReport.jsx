@@ -102,16 +102,16 @@ const BookingReport = () => {
                     </div>
                 </div>
 
-                <div className="overflow-x-auto">
-                    <table className="w-full text-left border-collapse staffdashboard-bookingreport-table">
-                        <thead className="bg-gray-50/50">
+                <div className="saas-table-wrapper">
+                    <table className="saas-table saas-table-responsive">
+                        <thead>
                             <tr>
-                                <th className="px-6 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest border-b border-gray-100">Booking ID</th>
-                                <th className="px-6 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest border-b border-gray-100">Member</th>
-                                <th className="px-6 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest border-b border-gray-100">Type</th>
-                                <th className="px-6 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest border-b border-gray-100">Trainer</th>
-                                <th className="px-6 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest border-b border-gray-100">Time Slot</th>
-                                <th className="px-6 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest border-b border-gray-100 text-center">Status</th>
+                                <th>Booking ID</th>
+                                <th>Member</th>
+                                <th>Type</th>
+                                <th>Trainer</th>
+                                <th>Time Slot</th>
+                                <th className="text-center">Status</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-gray-100">
@@ -119,8 +119,8 @@ const BookingReport = () => {
                                 .filter(b => (typeFilter === 'All' || b.type === typeFilter) && (statusFilter === 'All' || b.status === statusFilter) && b.member.toLowerCase().includes(searchTerm.toLowerCase()))
                                 .map((b) => (
                                     <tr key={b.id} className="hover:bg-gray-50 transition-all duration-200 group">
-                                        <td className="px-6 py-4 text-xs font-bold text-blue-600">{b.id}</td>
-                                        <td className="px-6 py-4">
+                                        <td data-label="Booking ID" className="text-xs font-bold text-blue-600">{b.id}</td>
+                                        <td data-label="Member">
                                             <div className="flex items-center gap-2">
                                                 <div className="h-8 w-8 rounded-full bg-gray-100 flex items-center justify-center text-[10px] font-bold text-gray-500">
                                                     {b.member.charAt(0)}
@@ -128,21 +128,21 @@ const BookingReport = () => {
                                                 <span className="text-sm font-bold text-gray-800 tracking-tight">{b.member}</span>
                                             </div>
                                         </td>
-                                        <td className="px-6 py-4">
+                                        <td data-label="Type">
                                             <span className="text-[10px] font-black px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 uppercase">
                                                 {b.type}
                                             </span>
                                         </td>
-                                        <td className="px-6 py-4">
+                                        <td data-label="Trainer">
                                             <div className="flex items-center gap-2 text-xs font-semibold text-gray-600">
                                                 <User size={14} className="text-gray-400" />
                                                 {b.trainer}
                                             </div>
                                         </td>
-                                        <td className="px-6 py-4">
+                                        <td data-label="Time Slot">
                                             <span className="text-xs font-medium text-gray-500 italic">{b.time}</span>
                                         </td>
-                                        <td className="px-6 py-4 text-center">
+                                        <td data-label="Status" className="text-center">
                                             <span className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-tighter ${b.status === 'Completed' ? 'bg-green-100 text-green-700' :
                                                 b.status === 'Cancelled' ? 'bg-red-100 text-red-700' :
                                                     'bg-blue-100 text-blue-700'

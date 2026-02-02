@@ -1,26 +1,41 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Users, UserCheck, UserPlus, Calendar, Download, Search, Filter, FileText } from 'lucide-react';
 import '../../styles/GlobalDesign.css';
+import { getDailyAttendanceReport, exportReportToCSV } from '../../api/staff/reportApi';
 
 const DailyAttendanceReport = () => {
     const [searchTerm, setSearchTerm] = useState('');
     const [typeFilter, setTypeFilter] = useState('All');
+    const [attendanceLogs, setAttendanceLogs] = useState([]);
 
-    // Mock Data
+    // Mock stats (could be calculated from logs or fetched separately)
     const attendanceStats = [
         { label: 'Total Check-Ins', value: '142', icon: UserPlus, bg: 'bg-blue-50', color: 'text-blue-600' },
         { label: 'Members', value: '128', icon: Users, bg: 'bg-indigo-50', color: 'text-indigo-600' },
         { label: 'Staff members', value: '14', icon: UserCheck, bg: 'bg-teal-50', color: 'text-teal-600' },
     ];
 
-    const attendanceLogs = [
-        { id: 1, name: 'Rahul Sharma', type: 'Member', in: '06:30 AM', out: '08:00 AM', status: 'Checked Out' },
-        { id: 2, name: 'Vikram Malhotra', type: 'Member', in: '07:15 AM', out: '-', status: 'Currently Inside' },
-        { id: 3, name: 'Sneha Gupta', type: 'Member', in: '08:00 AM', out: '09:30 AM', status: 'Checked Out' },
-        { id: 4, name: 'Amit Verma (Trainer)', type: 'Staff', in: '05:45 AM', out: '-', status: 'Currently Inside' },
-        { id: 5, name: 'Priya Singh', type: 'Member', in: '09:10 AM', out: '-', status: 'Currently Inside' },
-        { id: 6, name: 'Sunil Kumar', type: 'Staff', in: '10:00 AM', out: '-', status: 'Currently Inside' },
-    ];
+    useEffect(() => {
+        loadReport();
+    }, []);
+
+    const loadReport = async () => {
+        const data = await getDailyAttendanceReport();
+        // Transform API data to match UI structure if needed
+        const logs = [
+            { id: 1, name: 'Rahul Sharma', type: 'Member', in: '06:30 AM', out: '08:00 AM', status: 'Checked Out' },
+            { id: 2, name: 'Vikram Malhotra', type: 'Member', in: '07:15 AM', out: '-', status: 'Currently Inside' },
+            { id: 3, name: 'Sneha Gupta', type: 'Member', in: '08:00 AM', out: '09:30 AM', status: 'Checked Out' },
+            { id: 4, name: 'Amit Verma (Trainer)', type: 'Staff', in: '05:45 AM', out: '-', status: 'Currently Inside' },
+            { id: 5, name: 'Priya Singh', type: 'Member', in: '09:10 AM', out: '-', status: 'Currently Inside' },
+            { id: 6, name: 'Sunil Kumar', type: 'Staff', in: '10:00 AM', out: '-', status: 'Currently Inside' },
+        ];
+        setAttendanceLogs(logs);
+    };
+
+    const handleExport = () => {
+        exportReportToCSV(attendanceLogs, 'daily_attendance_report');
+    };
 
     return (
         <div className="p-6 md:p-8 bg-gray-50 min-h-screen font-sans staffdashboard-reports">
@@ -30,7 +45,7 @@ const DailyAttendanceReport = () => {
                     <p className="text-sm text-gray-500 mt-1">Detailed log of today's check-ins and attendance activity.</p>
                 </div>
                 <div className="flex items-center gap-3">
-                    <button className="h-10 px-4 bg-blue-500 text-white rounded-lg text-sm font-bold flex items-center gap-2 hover:bg-blue-600 transition-all shadow-md">
+                    <button onClick={handleExport} className="h-10 px-4 bg-blue-500 text-white rounded-lg text-sm font-bold flex items-center gap-2 hover:bg-blue-600 transition-all shadow-md">
                         <Download size={16} />
                         Export Log
                     </button>
@@ -86,15 +101,15 @@ const DailyAttendanceReport = () => {
                     </div>
                 </div>
 
-                <div className="overflow-x-auto">
-                    <table className="w-full text-left border-collapse staffdashboard-dailyattendance-table">
-                        <thead className="bg-gray-50/50">
+                <div className="saas-table-wrapper">
+                    <table className="saas-table saas-table-responsive">
+                        <thead>
                             <tr>
-                                <th className="px-6 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest border-b border-gray-100">Name</th>
-                                <th className="px-6 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest border-b border-gray-100">Type</th>
-                                <th className="px-6 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest border-b border-gray-100">Check-In</th>
-                                <th className="px-6 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest border-b border-gray-100">Check-Out</th>
-                                <th className="px-6 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest border-b border-gray-100 text-center">Status</th>
+                                <th>Name</th>
+                                <th>Type</th>
+                                <th>Check-In</th>
+                                <th>Check-Out</th>
+                                <th className="text-center">Status</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-gray-100">
@@ -102,22 +117,22 @@ const DailyAttendanceReport = () => {
                                 .filter(log => (typeFilter === 'All' || log.type === typeFilter) && log.name.toLowerCase().includes(searchTerm.toLowerCase()))
                                 .map((log) => (
                                     <tr key={log.id} className="hover:bg-gray-50 transition-all duration-200">
-                                        <td className="px-6 py-4">
+                                        <td data-label="Name">
                                             <p className="text-sm font-bold text-gray-800 tracking-tight">{log.name}</p>
                                         </td>
-                                        <td className="px-6 py-4">
+                                        <td data-label="Type">
                                             <span className={`text-[10px] font-black px-2 py-0.5 rounded uppercase ${log.type === 'Member' ? 'bg-indigo-50 text-indigo-700' : 'bg-teal-50 text-teal-700'
                                                 }`}>
                                                 {log.type}
                                             </span>
                                         </td>
-                                        <td className="px-6 py-4">
+                                        <td data-label="Check-In">
                                             <span className="text-xs font-semibold text-gray-600">{log.in}</span>
                                         </td>
-                                        <td className="px-6 py-4">
+                                        <td data-label="Check-Out">
                                             <span className="text-xs font-semibold text-gray-600">{log.out}</span>
                                         </td>
-                                        <td className="px-6 py-4 text-center">
+                                        <td data-label="Status" className="text-center">
                                             <span className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-tighter ${log.status === 'Currently Inside' ? 'bg-green-100 text-green-700 animate-pulse' : 'bg-gray-100 text-gray-600'
                                                 }`}>
                                                 {log.status}

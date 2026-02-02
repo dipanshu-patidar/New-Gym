@@ -1,27 +1,47 @@
-import React from 'react';
-import { LayoutGrid, ClipboardList, Activity, CheckCircle, Search, Filter } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { LayoutGrid, ClipboardList, Activity, CheckCircle, Search, Filter, Clock, AlertCircle } from 'lucide-react';
+import { getTasks, getTaskStats } from '../../api/manager/managerApi';
 import '../../styles/GlobalDesign.css';
 
 const TaskStatus = () => {
-    const stats = [
-        { label: 'Total Tasks', value: '24', icon: ClipboardList, bg: 'bg-indigo-50', color: 'text-indigo-600' },
-        { label: 'Pending', value: '8', icon: Activity, bg: 'bg-yellow-50', color: 'text-yellow-600' },
-        { label: 'In Progress', value: '10', icon: LayoutGrid, bg: 'bg-blue-50', color: 'text-blue-600' },
-        { label: 'Completed', value: '6', icon: CheckCircle, bg: 'bg-green-50', color: 'text-green-600' },
-    ];
+    const [tasks, setTasks] = useState([]);
+    const [stats, setStats] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [statusFilter, setStatusFilter] = useState('All');
+    const [showFilters, setShowFilters] = useState(false);
 
-    const tasks = [
-        { id: 1, title: 'Check equipment maintenance', assignedTo: 'John Doe', status: 'In Progress', lastUpdated: '2 hours ago' },
-        { id: 2, title: 'Update membership records', assignedTo: 'Sarah Smith', status: 'Pending', lastUpdated: '5 hours ago' },
-        { id: 3, title: 'Prepare monthly report', assignedTo: 'Mike Wilson', status: 'Completed', lastUpdated: 'Yesterday' },
-        { id: 4, title: 'Staff training session', assignedTo: 'Emily Brown', status: 'In Progress', lastUpdated: '1 hour ago' },
-    ];
+    useEffect(() => {
+        loadData();
+    }, [statusFilter]);
+
+    const loadData = async () => {
+        setLoading(true);
+        const filters = {
+            status: statusFilter === 'All' ? '' : statusFilter
+        };
+        const [taskData, statData] = await Promise.all([
+            getTasks({ filters, limit: 10 }),
+            getTaskStats()
+        ]);
+
+        setTasks(taskData?.data || []);
+
+        if (statData) {
+            setStats([
+                { label: 'Total Tasks', value: (statData.total || 0).toString(), icon: ClipboardList, bg: 'bg-indigo-50', color: 'text-indigo-600' },
+                { label: 'Pending', value: (statData.pending || 0).toString(), icon: Clock, bg: 'bg-yellow-50', color: 'text-yellow-600' },
+                { label: 'In Progress', value: (statData.inProgress || 0).toString(), icon: Activity, bg: 'bg-blue-50', color: 'text-blue-600' },
+                { label: 'Completed', value: (statData.completed || 0).toString(), icon: CheckCircle, bg: 'bg-green-50', color: 'text-green-600' },
+            ]);
+        }
+        setLoading(false);
+    };
 
     const getStatusBadge = (status) => {
         switch (status) {
-            case 'Pending': return <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-yellow-50 text-yellow-700 border border-yellow-100">Pending</span>;
-            case 'In Progress': return <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-100">In Progress</span>;
-            case 'Completed': return <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-green-50 text-green-700 border border-green-100">Completed</span>;
+            case 'Pending': return <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-yellow-50 text-yellow-700 border border-yellow-100 italic">Pending</span>;
+            case 'In Progress': return <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-100 flex items-center gap-1 w-fit"><Activity size={10} /> In Progress</span>;
+            case 'Completed': return <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-green-50 text-green-700 border border-green-100 flex items-center gap-1 w-fit"><CheckCircle size={10} /> Completed</span>;
             default: return null;
         }
     };
@@ -56,11 +76,31 @@ const TaskStatus = () => {
                         Live Status
                     </h3>
                     <div className="flex gap-2">
-                        <button className="saas-btn saas-btn-secondary p-2 border border-gray-200 rounded-lg hover:bg-gray-50 transition-all text-gray-500">
+                        <button
+                            onClick={() => setShowFilters(!showFilters)}
+                            className={`saas-btn p-2 border rounded-lg transition-all ${showFilters ? 'bg-indigo-50 border-indigo-200 ring-2 ring-indigo-100 text-indigo-600' : 'saas-btn-secondary text-gray-500 border-gray-200'}`}
+                        >
                             <Filter size={18} />
                         </button>
                     </div>
                 </div>
+
+                {showFilters && (
+                    <div className="px-6 py-4 bg-gray-50/50 border-b border-gray-100 flex flex-wrap items-center gap-4 animate-slide-down">
+                        <label className="text-xs font-bold text-gray-400 uppercase tracking-widest">Filter Status:</label>
+                        <div className="flex bg-white p-1 rounded-xl border border-gray-200 shadow-sm">
+                            {['All', 'Pending', 'In Progress', 'Completed'].map((status) => (
+                                <button
+                                    key={status}
+                                    onClick={() => setStatusFilter(status)}
+                                    className={`px-4 py-1.5 text-xs font-bold rounded-lg transition-all ${statusFilter === status ? 'bg-indigo-600 text-white shadow-md' : 'text-gray-500 hover:bg-gray-50'}`}
+                                >
+                                    {status}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+                )}
 
                 <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse">
@@ -69,26 +109,43 @@ const TaskStatus = () => {
                                 <th className="px-6 py-4 text-[10px] font-bold text-gray-400 uppercase tracking-widest">Task Title</th>
                                 <th className="px-6 py-4 text-[10px] font-bold text-gray-400 uppercase tracking-widest">Assigned To</th>
                                 <th className="px-6 py-4 text-[10px] font-bold text-gray-400 uppercase tracking-widest">Current Status</th>
-                                <th className="px-6 py-4 text-[10px] font-bold text-gray-400 uppercase tracking-widest">Last Updated</th>
+                                <th className="px-6 py-4 text-[10px] font-bold text-gray-400 uppercase tracking-widest text-right">Updated</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-gray-100">
-                            {tasks.map((task) => (
-                                <tr key={task.id} className="hover:bg-gray-50/80 transition-all duration-200 group">
-                                    <td className="px-6 py-4">
-                                        <p className="text-sm font-semibold text-gray-800 tracking-tight">{task.title}</p>
-                                    </td>
-                                    <td className="px-6 py-4">
-                                        <p className="text-xs font-medium text-gray-600">{task.assignedTo}</p>
-                                    </td>
-                                    <td className="px-6 py-4">
-                                        {getStatusBadge(task.status)}
-                                    </td>
-                                    <td className="px-6 py-4">
-                                        <p className="text-[11px] font-medium text-gray-400 leading-tight italic">{task.lastUpdated}</p>
+                            {loading ? (
+                                <tr>
+                                    <td colSpan="4" className="px-6 py-10 text-center">
+                                        <div className="flex items-center justify-center gap-2 text-indigo-600">
+                                            <div className="w-4 h-4 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
+                                            <span className="text-xs font-bold uppercase tracking-widest">Synchronizing...</span>
+                                        </div>
                                     </td>
                                 </tr>
-                            ))}
+                            ) : tasks.length > 0 ? (
+                                tasks.map((task) => (
+                                    <tr key={task.id} className="hover:bg-gray-50/80 transition-all duration-200 group">
+                                        <td className="px-6 py-4">
+                                            <p className="text-sm font-semibold text-gray-800 tracking-tight">{task.title}</p>
+                                        </td>
+                                        <td className="px-6 py-4">
+                                            <p className="text-xs font-medium text-gray-600">{task.assignedTo}</p>
+                                        </td>
+                                        <td className="px-6 py-4">
+                                            {getStatusBadge(task.status)}
+                                        </td>
+                                        <td className="px-6 py-4 text-right">
+                                            <p className="text-[11px] font-medium text-gray-400 leading-tight italic">{task.dueDate || 'Recent'}</p>
+                                        </td>
+                                    </tr>
+                                ))
+                            ) : (
+                                <tr>
+                                    <td colSpan="4" className="px-6 py-10 text-center text-gray-400 text-xs font-medium italic">
+                                        No active tasks matching selected status.
+                                    </td>
+                                </tr>
+                            )}
                         </tbody>
                     </table>
                 </div>

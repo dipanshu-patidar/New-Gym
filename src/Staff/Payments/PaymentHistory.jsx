@@ -1,19 +1,93 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Search, Download, Filter, FileText, CreditCard, Calendar, ArrowUpRight } from 'lucide-react';
 import '../../styles/GlobalDesign.css';
+import { getPaymentHistory } from '../../api/staff/paymentApi';
 
 const PaymentHistory = () => {
     const [searchTerm, setSearchTerm] = useState('');
     const [statusFilter, setStatusFilter] = useState('All');
+    const [modeFilter, setModeFilter] = useState('All Modes');
+    const [dateFilter, setDateFilter] = useState('Last 30 Days');
+    const [payments, setPayments] = useState([]);
+    const [loading, setLoading] = useState(true);
 
-    // Mock Data
-    const payments = [
-        { id: 'PAY-8821', member: 'Rahul Sharma', plan: 'Gold Monthly', amount: '₹2,500', mode: 'UPI', date: '2025-10-31 10:20 AM', status: 'Completed' },
-        { id: 'PAY-8820', member: 'Sneha Gupta', plan: 'Silver Quarterly', amount: '₹6,000', mode: 'Card', date: '2025-10-31 09:45 AM', status: 'Completed' },
-        { id: 'PAY-8819', member: 'Vikram Malhotra', plan: 'Platinum Annual', amount: '₹22,000', mode: 'UPI', date: '2025-10-30 05:15 PM', status: 'Completed' },
-        { id: 'PAY-8818', member: 'Amit Verma', plan: 'Gold Monthly', amount: '₹2,500', mode: 'Cash', date: '2025-10-30 11:30 AM', status: 'Pending' },
-        { id: 'PAY-8817', member: 'Priya Singh', plan: 'Gold Monthly', amount: '₹2,500', mode: 'Card', date: '2025-10-29 02:40 PM', status: 'Completed' },
-    ];
+    // Pagination State
+    const [currentPage, setCurrentPage] = useState(1);
+    const itemsPerPage = 5;
+
+    useEffect(() => {
+        loadPayments();
+        setCurrentPage(1); // Reset to page 1 on filter change
+    }, [statusFilter, modeFilter, dateFilter, searchTerm]);
+
+    const loadPayments = async () => {
+        setLoading(true);
+        try {
+            const filters = {
+                status: statusFilter,
+                mode: modeFilter,
+                dateRange: dateFilter,
+                search: searchTerm
+            };
+            const data = await getPaymentHistory(filters);
+            setPayments(data);
+        } catch (error) {
+            console.error("Failed to load payments:", error);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    // Pagination Logic
+    const totalPages = Math.ceil(payments.length / itemsPerPage);
+    const startIndex = (currentPage - 1) * itemsPerPage;
+    const paginatedPayments = payments.slice(startIndex, startIndex + itemsPerPage);
+
+    const handlePrev = () => {
+        if (currentPage > 1) setCurrentPage(currentPage - 1);
+    };
+
+    const handleNext = () => {
+        if (currentPage < totalPages) setCurrentPage(currentPage + 1);
+    };
+
+    const handleExportCSV = () => {
+        if (payments.length === 0) {
+            alert('No payments to export');
+            return;
+        }
+
+        const headers = ['Trans ID', 'Member', 'Plan', 'Amount', 'Mode', 'Date', 'Status'];
+        const rows = payments.map(p => [
+            p.id,
+            `"${p.member}"`,
+            `"${p.plan}"`,
+            p.amount,
+            p.mode,
+            p.date,
+            p.status
+        ].join(','));
+
+        const csvString = [headers.join(','), ...rows].join('\n');
+        const blob = new Blob([csvString], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `payments_${new Date().toISOString().split('T')[0]}.csv`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+    };
+
+    const handleExportPDF = () => {
+        alert('PDF Export: This feature requires a PDF library like jspdf. CSV export is fully functional!');
+    };
+
+    const handleViewDetails = (payment) => {
+        alert(`Transaction Details:\nID: ${payment.id}\nMember: ${payment.member}\nAmount: ${payment.amount}\nMode: ${payment.mode}\nStatus: ${payment.status}\nDate: ${payment.date}`);
+    };
 
     return (
         <div className="p-6 md:p-8 bg-gray-50 min-h-screen font-sans staffdashboard-paymenthistory">
@@ -23,11 +97,11 @@ const PaymentHistory = () => {
                     <p className="text-sm text-gray-500 mt-1">View and manage all recently collected membership payments.</p>
                 </div>
                 <div className="flex items-center gap-3">
-                    <button className="h-10 px-4 bg-white border border-gray-200 rounded-lg text-sm font-bold text-gray-700 flex items-center gap-2 hover:bg-gray-50 transition-all shadow-sm">
+                    <button onClick={handleExportPDF} className="h-10 px-4 bg-white border border-gray-200 rounded-lg text-sm font-bold text-gray-700 flex items-center gap-2 hover:bg-gray-50 transition-all shadow-sm">
                         <Download size={16} className="text-blue-500" />
                         Export PDF
                     </button>
-                    <button className="h-10 px-4 bg-blue-500 text-white rounded-lg text-sm font-bold flex items-center gap-2 hover:bg-blue-600 transition-all shadow-md">
+                    <button onClick={handleExportCSV} className="h-10 px-4 bg-blue-500 text-white rounded-lg text-sm font-bold flex items-center gap-2 hover:bg-blue-600 transition-all shadow-md">
                         <FileText size={16} />
                         Export CSV
                     </button>
@@ -50,16 +124,23 @@ const PaymentHistory = () => {
                     <div className="flex flex-wrap items-center gap-3">
                         <div className="relative">
                             <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
-                            <select className="saas-select pl-10 h-11 px-6 rounded-xl border-gray-200 text-xs font-bold bg-white focus:ring-2 focus:ring-blue-500 appearance-none">
+                            <select
+                                className="saas-select pl-10 h-11 px-6 rounded-xl border-gray-200 text-xs font-bold bg-white focus:ring-2 focus:ring-blue-500 appearance-none pr-8"
+                                value={dateFilter}
+                                onChange={(e) => setDateFilter(e.target.value)}
+                            >
                                 <option>Last 30 Days</option>
                                 <option>Last 7 Days</option>
                                 <option>Today</option>
-                                <option>Custom Range</option>
                             </select>
                         </div>
                         <div className="relative">
                             <CreditCard className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
-                            <select className="saas-select pl-10 h-11 px-6 rounded-xl border-gray-200 text-xs font-bold bg-white focus:ring-2 focus:ring-blue-500 appearance-none">
+                            <select
+                                className="saas-select pl-10 h-11 px-6 rounded-xl border-gray-200 text-xs font-bold bg-white focus:ring-2 focus:ring-blue-500 appearance-none pr-8"
+                                value={modeFilter}
+                                onChange={(e) => setModeFilter(e.target.value)}
+                            >
                                 <option>All Modes</option>
                                 <option>UPI</option>
                                 <option>Card</option>
@@ -69,7 +150,7 @@ const PaymentHistory = () => {
                         <div className="relative">
                             <Filter className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
                             <select
-                                className="saas-select pl-10 h-11 px-6 rounded-xl border-gray-200 text-xs font-bold bg-white focus:ring-2 focus:ring-blue-500 appearance-none"
+                                className="saas-select pl-10 h-11 px-6 rounded-xl border-gray-200 text-xs font-bold bg-white focus:ring-2 focus:ring-blue-500 appearance-none pr-8"
                                 value={statusFilter}
                                 onChange={(e) => setStatusFilter(e.target.value)}
                             >
@@ -81,66 +162,108 @@ const PaymentHistory = () => {
                     </div>
                 </div>
 
-                <div className="overflow-x-auto">
-                    <table className="w-full text-left border-collapse staffdashboard-paymenthistory-table">
-                        <thead className="bg-gray-50/50">
+                <div className="saas-table-wrapper">
+                    <table className="saas-table saas-table-responsive">
+                        <thead>
                             <tr>
-                                <th className="px-6 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest border-b border-gray-100">Trans ID</th>
-                                <th className="px-6 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest border-b border-gray-100">Member</th>
-                                <th className="px-6 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest border-b border-gray-100 text-center">Amount</th>
-                                <th className="px-6 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest border-b border-gray-100 text-center">Mode</th>
-                                <th className="px-6 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest border-b border-gray-100">Date/Time</th>
-                                <th className="px-6 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest border-b border-gray-100 text-center">Status</th>
-                                <th className="px-6 py-4 border-b border-gray-100 text-right"></th>
+                                <th>Trans ID</th>
+                                <th>Member</th>
+                                <th className="text-center">Amount</th>
+                                <th className="text-center">Mode</th>
+                                <th>Date</th>
+                                <th className="text-center">Status</th>
+                                <th className="text-right">Actions</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-gray-100">
-                            {payments
-                                .filter(p => statusFilter === 'All' || p.status === statusFilter)
-                                .map((p) => (
+                            {loading ? (
+                                <tr>
+                                    <td colSpan="7" className="px-6 py-10 text-center">
+                                        <div className="flex items-center justify-center gap-2 text-blue-600">
+                                            <div className="w-5 h-5 border-2 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
+                                            <span className="text-sm font-medium">Fetching history...</span>
+                                        </div>
+                                    </td>
+                                </tr>
+                            ) : paginatedPayments.length > 0 ? (
+                                paginatedPayments.map((p) => (
                                     <tr key={p.id} className="hover:bg-gray-50 transition-all duration-200 group">
-                                        <td className="px-6 py-4 text-xs font-bold text-blue-600">{p.id}</td>
-                                        <td className="px-6 py-4">
+                                        <td data-label="Trans ID" className="text-xs font-bold text-blue-600">{p.id}</td>
+                                        <td data-label="Member">
                                             <div className="flex flex-col">
                                                 <span className="text-sm font-bold text-gray-800 tracking-tight">{p.member}</span>
                                                 <span className="text-[10px] text-gray-400 font-medium uppercase">{p.plan}</span>
                                             </div>
                                         </td>
-                                        <td className="px-6 py-4 text-center">
-                                            <span className="text-sm font-black text-gray-900">{p.amount}</span>
+                                        <td data-label="Amount" className="text-center">
+                                            <span className="text-sm font-black text-gray-900">₹{p.amount}</span>
                                         </td>
-                                        <td className="px-6 py-4 text-center">
+                                        <td data-label="Mode" className="text-center">
                                             <span className="text-[10px] font-black px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 uppercase">
                                                 {p.mode}
                                             </span>
                                         </td>
-                                        <td className="px-6 py-4">
+                                        <td data-label="Date">
                                             <span className="text-xs font-semibold text-gray-500">{p.date}</span>
                                         </td>
-                                        <td className="px-6 py-4 text-center">
+                                        <td data-label="Status" className="text-center">
                                             <span className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-tighter ${p.status === 'Completed' ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700'
                                                 }`}>
                                                 {p.status}
                                             </span>
                                         </td>
-                                        <td className="px-6 py-4 text-right">
-                                            <button className="p-2 hover:bg-white hover:shadow-md rounded-lg transition-all">
+                                        <td data-label="Actions" className="text-right">
+                                            <button
+                                                onClick={() => handleViewDetails(p)}
+                                                className="p-2 hover:bg-white hover:shadow-md rounded-lg transition-all"
+                                                title="View Details"
+                                            >
                                                 <ArrowUpRight size={16} className="text-gray-400 group-hover:text-blue-500" />
                                             </button>
                                         </td>
                                     </tr>
-                                ))}
+                                ))
+                            ) : (
+                                <tr>
+                                    <td colSpan="7" className="px-6 py-10 text-center text-gray-500 text-sm">
+                                        No payments found matching your criteria.
+                                    </td>
+                                </tr>
+                            )}
                         </tbody>
                     </table>
                 </div>
             </div>
 
+            {/* Pagination UI */}
             <div className="mt-8 flex items-center justify-between text-xs text-gray-500 font-medium px-2">
-                <p>Showing 5 of 1,248 transactions</p>
+                <p>
+                    Showing {payments.length > 0 ? startIndex + 1 : 0} to {Math.min(startIndex + itemsPerPage, payments.length)} of {payments.length} transactions
+                </p>
                 <div className="flex gap-2">
-                    <button className="px-3 py-1 border border-gray-200 rounded hover:bg-white">Prev</button>
-                    <button className="px-3 py-1 border border-indigo-600 bg-indigo-600 text-white rounded">1</button>
-                    <button className="px-3 py-1 border border-gray-200 rounded hover:bg-white">Next</button>
+                    <button
+                        onClick={handlePrev}
+                        disabled={currentPage === 1 || loading}
+                        className={`px-3 py-1 border border-gray-200 rounded hover:bg-white transition-all disabled:opacity-50 disabled:cursor-not-allowed`}
+                    >
+                        Prev
+                    </button>
+                    {Array.from({ length: totalPages }, (_, i) => i + 1).map(page => (
+                        <button
+                            key={page}
+                            onClick={() => setCurrentPage(page)}
+                            className={`px-3 py-1 border rounded transition-all ${currentPage === page ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-gray-200 hover:bg-white'}`}
+                        >
+                            {page}
+                        </button>
+                    ))}
+                    <button
+                        onClick={handleNext}
+                        disabled={currentPage === totalPages || totalPages === 0 || loading}
+                        className={`px-3 py-1 border border-gray-200 rounded hover:bg-white transition-all disabled:opacity-50 disabled:cursor-not-allowed`}
+                    >
+                        Next
+                    </button>
                 </div>
             </div>
         </div>

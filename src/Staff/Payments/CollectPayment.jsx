@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { CreditCard, User, Wallet, FileText, CheckCircle, AlertCircle, IndianRupee } from 'lucide-react';
 import '../../styles/GlobalDesign.css';
+import { collectPayment } from '../../api/staff/paymentApi';
 
 const CollectPayment = () => {
     const [formData, setFormData] = useState({
@@ -57,18 +58,22 @@ const CollectPayment = () => {
         return Object.keys(newErrors).length === 0;
     };
 
-    const handleSubmit = (e) => {
+    const handleSubmit = async (e) => {
         e.preventDefault();
         if (validate()) {
-            console.log('Payment Collected:', formData);
-            alert('Payment successfully collected!');
-            setFormData({
-                memberName: '',
-                membershipPlan: '',
-                amount: '',
-                paymentMode: '',
-                notes: ''
-            });
+            const result = await collectPayment(formData);
+            if (result.success) {
+                alert(result.message);
+                setFormData({
+                    memberName: '',
+                    membershipPlan: '',
+                    amount: '',
+                    paymentMode: '',
+                    notes: ''
+                });
+            } else {
+                alert("Payment failed");
+            }
         }
     };
 

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
     ChevronLeft,
     Calendar,
@@ -11,41 +11,69 @@ import {
     Phone,
     MapPin,
     Dumbbell,
-    CheckCircle2
+    CheckCircle2,
+    AlertCircle,
+    CreditCard
 } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
+import { getMemberById, getMemberPayments } from '../../api/trainer/trainerApi';
 
 const MemberProfileView = () => {
     const navigate = useNavigate();
+    const location = useLocation();
     const [activeTab, setActiveTab] = useState('overview');
+    const [member, setMember] = useState(null);
+    const [payments, setPayments] = useState([]);
+    const [loading, setLoading] = useState(true);
 
-    // Mock Member Data
-    const member = {
-        name: 'Alex Thompson',
-        id: '#M-10254',
-        status: 'Active',
-        plan: 'Gold Plus Membership',
-        expiry: 'Oct 15, 2024',
-        email: 'alex.t@example.com',
-        phone: '+1 (555) 001-2345',
-        location: 'Downtown Branch',
-        attendance: 92,
-        sessionsDone: 48,
-        totalSessions: 60,
-        goal: 'Hypertrophy & Strength',
-        recentWorkouts: [
-            { id: 1, name: 'Leg Day - Heavy', date: 'Yesterday', duration: '65 min' },
-            { id: 2, name: 'Push Session', date: '3 days ago', duration: '50 min' },
-            { id: 3, name: 'Active Recovery', date: 'Last week', duration: '30 min' },
-        ]
+    const memberId = location.state?.memberId || 1;
+
+    useEffect(() => {
+        loadMemberData();
+    }, [memberId]);
+
+    const loadMemberData = async () => {
+        setLoading(true);
+        const data = await getMemberById(memberId);
+        const paymentData = await getMemberPayments(memberId);
+        setMember(data);
+        setPayments(paymentData);
+        setLoading(false);
     };
 
     const tabs = [
         { id: 'overview', label: 'Overview' },
-        { id: 'attendance', label: 'Attendance' },
+        { id: 'attendance', label: 'Payments & Records' }, // Updated label for read-only requirement
         { id: 'workouts', label: 'Workouts' },
         { id: 'measurements', label: 'Body Stats' }
     ];
+
+    if (loading) {
+        return (
+            <div className="flex flex-col items-center justify-center min-h-[60vh]">
+                <div className="w-12 h-12 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
+                <p className="mt-4 text-gray-500 font-medium">Loading profile...</p>
+            </div>
+        );
+    }
+
+    if (!member) {
+        return (
+            <div className="flex flex-col items-center justify-center min-h-[60vh] text-center p-6">
+                <div className="w-16 h-16 bg-red-50 text-red-500 rounded-full flex items-center justify-center mb-4">
+                    <AlertCircle size={32} />
+                </div>
+                <h3 className="text-xl font-bold text-gray-900">Member Not Found</h3>
+                <p className="text-gray-500 mt-2 max-w-xs">The profile you are looking for might have been removed or the ID is incorrect.</p>
+                <button
+                    onClick={() => navigate('/trainer/members/assigned')}
+                    className="mt-6 px-6 py-2.5 bg-gray-900 text-white rounded-xl font-bold hover:bg-gray-800 transition-all"
+                >
+                    Back to List
+                </button>
+            </div>
+        );
+    }
 
     return (
         <div className="flex flex-col gap-6 animate-in fade-in slide-in-from-bottom-4 duration-500 pb-12">
@@ -150,7 +178,7 @@ const MemberProfileView = () => {
                                 <div>
                                     <h3 className="text-sm font-bold text-gray-400 uppercase tracking-widest mb-4">Recent Sessions</h3>
                                     <div className="space-y-3">
-                                        {member.recentWorkouts.map((workout) => (
+                                        {member.recentWorkouts?.map((workout) => (
                                             <div key={workout.id} className="flex items-center justify-between p-4 bg-gray-50 rounded-2xl border border-gray-100 group hover:border-blue-200 transition-colors">
                                                 <div className="flex items-center gap-4">
                                                     <div className="w-10 h-10 rounded-xl bg-white border border-gray-100 flex items-center justify-center text-gray-600">
@@ -194,8 +222,43 @@ const MemberProfileView = () => {
                         </div>
                     )}
 
+                    {/* Attendance / Payments Tab Content */}
+                    {activeTab === 'attendance' && (
+                        <div className="space-y-8 animate-in fade-in duration-300">
+                            <div>
+                                <h3 className="text-sm font-bold text-gray-400 uppercase tracking-widest mb-4">Payment History (Read-only)</h3>
+                                <div className="bg-white rounded-2xl border border-gray-100 overflow-hidden shadow-sm">
+                                    <table className="w-full text-left">
+                                        <thead className="bg-gray-50/50">
+                                            <tr>
+                                                <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase">Date</th>
+                                                <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase">Amount</th>
+                                                <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase">Method</th>
+                                                <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase">Status</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody className="divide-y divide-gray-50">
+                                            {payments.map((p) => (
+                                                <tr key={p.id}>
+                                                    <td className="px-6 py-4 text-sm font-medium text-gray-700">{p.date}</td>
+                                                    <td className="px-6 py-4 text-sm font-bold text-gray-900">₹{p.amount}</td>
+                                                    <td className="px-6 py-4 text-sm text-gray-500">{p.method}</td>
+                                                    <td className="px-6 py-4">
+                                                        <span className="px-2 py-0.5 bg-green-50 text-green-600 rounded-lg text-[10px] font-black uppercase border border-green-100">
+                                                            {p.status}
+                                                        </span>
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
                     {/* Placeholder for other tabs */}
-                    {activeTab !== 'overview' && (
+                    {(activeTab === 'workouts' || activeTab === 'measurements') && (
                         <div className="flex flex-col items-center justify-center py-20 text-center animate-in zoom-in-95 duration-300">
                             <div className="w-20 h-20 bg-gray-50 rounded-full flex items-center justify-center text-gray-300 mb-4">
                                 <Clock size={40} />

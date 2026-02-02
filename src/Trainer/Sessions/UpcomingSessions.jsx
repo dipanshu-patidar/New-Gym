@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
     Clock,
     Users,
@@ -12,58 +12,37 @@ import {
     Bell,
     MoreVertical
 } from 'lucide-react';
+import { getSessions, updateSessionStatus } from '../../api/trainer/trainerApi';
 
 const UpcomingSessions = () => {
-    const [filter, setFilter] = useState('all');
+    const [sessions, setSessions] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [filter, setFilter] = useState('All');
+    const [searchTerm, setSearchTerm] = useState('');
 
-    const sessions = [
-        {
-            id: 1,
-            title: 'CrossFit - Advanced Level',
-            time: '07:00 AM - 08:30 AM',
-            date: 'Today, Oct 24',
-            type: 'Group Class',
-            location: 'Main Studio (Floor 1)',
-            members: 12,
-            maxMembers: 15,
-            status: 'Confirmed'
-        },
-        {
-            id: 2,
-            title: 'Personal Training: Alex',
-            time: '10:00 AM - 11:00 AM',
-            date: 'Today, Oct 24',
-            type: 'One-on-One',
-            location: 'PT Zone',
-            members: 1,
-            maxMembers: 1,
-            status: 'Pending'
-        },
-        {
-            id: 3,
-            title: 'HIIT & Mobility',
-            time: '05:30 PM - 06:30 PM',
-            date: 'Tomorrow, Oct 25',
-            type: 'Group Class',
-            location: 'Turf Area',
-            members: 18,
-            maxMembers: 20,
-            status: 'Confirmed'
-        },
-        {
-            id: 4,
-            title: 'Yoga Flow & Breathwork',
-            time: '08:00 AM - 09:30 AM',
-            date: 'Mon, Oct 27',
-            type: 'Group Class',
-            location: 'Zen Room',
-            members: 8,
-            maxMembers: 12,
-            status: 'Confirmed'
-        },
-    ];
+    useEffect(() => {
+        loadSessions();
+    }, [filter, searchTerm]);
+
+    const loadSessions = async () => {
+        setLoading(true);
+        const filters = {
+            type: filter === 'All' ? '' : filter,
+            search: searchTerm
+        };
+        const result = await getSessions({ filters, limit: 100 });
+        setSessions(result?.data || []);
+        setLoading(false);
+    };
+
+    const handleToggleStatus = async (id, currentStatus) => {
+        const nextStatus = currentStatus === 'Confirmed' ? 'Pending' : 'Confirmed';
+        await updateSessionStatus(id, nextStatus);
+        loadSessions();
+    };
 
     const getStatusStyle = (status) => {
+        if (!status) return 'bg-gray-50 text-gray-700 border-gray-100';
         switch (status.toLowerCase()) {
             case 'confirmed': return 'bg-green-50 text-green-700 border-green-100';
             case 'pending': return 'bg-amber-50 text-amber-700 border-amber-100';
@@ -98,16 +77,18 @@ const UpcomingSessions = () => {
                         type="text"
                         placeholder="Search by session title or member name..."
                         className="w-full pl-10 pr-4 py-2.5 bg-gray-50 border-none rounded-2xl text-sm focus:ring-2 focus:ring-blue-500 transition-all outline-none"
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
                     />
                 </div>
                 <div className="flex items-center gap-2 w-full md:w-auto overflow-x-auto no-scrollbar py-1">
                     {['All', 'Group Class', 'One-on-One'].map((t) => (
                         <button
                             key={t}
-                            onClick={() => setFilter(t.toLowerCase())}
-                            className={`px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all border ${filter === t.toLowerCase()
-                                    ? 'bg-gray-900 text-white border-gray-900'
-                                    : 'bg-white text-gray-500 border-gray-200 hover:border-gray-300'
+                            onClick={() => setFilter(t)}
+                            className={`px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all border ${filter === t
+                                ? 'bg-gray-900 text-white border-gray-900'
+                                : 'bg-white text-gray-500 border-gray-200 hover:border-gray-300'
                                 }`}
                         >
                             {t}
@@ -121,23 +102,37 @@ const UpcomingSessions = () => {
             </div>
 
             {/* Sessions List */}
-            {sessions.length > 0 ? (
-                <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+            {loading ? (
+                <div className="flex flex-col items-center justify-center py-20">
+                    <div className="w-10 h-10 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
+                    <p className="mt-4 text-gray-500 font-medium">Loading sessions...</p>
+                </div>
+            ) : sessions.length > 0 ? (
+                <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 text-left">
                     {sessions.map((session) => (
                         <div key={session.id} className="group bg-white rounded-[32px] border border-gray-100 shadow-sm hover:shadow-xl hover:border-blue-100 transition-all duration-300 overflow-hidden flex flex-col md:flex-row">
                             {/* Date Badge Side */}
                             <div className="md:w-32 bg-gray-50/50 p-6 flex flex-col items-center justify-center text-center border-b md:border-b-0 md:border-r border-gray-100">
-                                <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">{session.date.split(',')[0]}</p>
-                                <p className="text-2xl font-black text-gray-900">{session.date.split(',')[1].split(' ')[2]}</p>
-                                <p className="text-xs font-bold text-gray-500">{session.date.split(',')[1].split(' ')[1]}</p>
+                                <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">
+                                    {new Date(session.date).toLocaleDateString('en-US', { weekday: 'short' })}
+                                </p>
+                                <p className="text-2xl font-black text-gray-900">
+                                    {new Date(session.date).getDate()}
+                                </p>
+                                <p className="text-xs font-bold text-gray-500">
+                                    {new Date(session.date).toLocaleDateString('en-US', { month: 'short' })}
+                                </p>
                             </div>
 
                             {/* Content Side */}
                             <div className="flex-1 p-6 flex flex-col justify-between relative">
                                 <div className="absolute top-6 right-6 flex items-center gap-2">
-                                    <span className={`px-2.5 py-1 rounded-lg text-[10px] font-black uppercase border ${getStatusStyle(session.status)}`}>
+                                    <button
+                                        onClick={() => handleToggleStatus(session.id, session.status)}
+                                        className={`px-2.5 py-1 rounded-lg text-[10px] font-black uppercase border transition-all active:scale-95 ${getStatusStyle(session.status)}`}
+                                    >
                                         {session.status}
-                                    </span>
+                                    </button>
                                     <button className="p-1.5 hover:bg-gray-50 rounded-lg text-gray-300 transition-colors">
                                         <MoreVertical size={18} />
                                     </button>
@@ -174,16 +169,18 @@ const UpcomingSessions = () => {
                                     </div>
                                 </div>
 
-                                <div className="mt-6 pt-6 border-t border-gray-50 flex items-center justify-between">
+                                <div className="mt-6 pt-6 border-t border-gray-100 flex items-center justify-between">
                                     <div className="flex -space-x-2">
                                         {[1, 2, 3].map((i) => (
                                             <div key={i} className="w-8 h-8 rounded-full border-2 border-white bg-blue-100 flex items-center justify-center text-[10px] font-black text-blue-600">
                                                 {String.fromCharCode(64 + i)}
                                             </div>
                                         ))}
-                                        <div className="w-8 h-8 rounded-full border-2 border-white bg-gray-100 flex items-center justify-center text-[10px] font-black text-gray-500">
-                                            +{session.members - 3}
-                                        </div>
+                                        {session.members > 3 && (
+                                            <div className="w-8 h-8 rounded-full border-2 border-white bg-gray-100 flex items-center justify-center text-[10px] font-black text-gray-500">
+                                                +{session.members - 3}
+                                            </div>
+                                        )}
                                     </div>
                                     <button className="flex items-center gap-1.5 text-xs font-black text-blue-600 hover:text-blue-700 transition-colors">
                                         View Details <ArrowUpRight size={14} />
@@ -198,8 +195,8 @@ const UpcomingSessions = () => {
                     <div className="w-20 h-20 bg-gray-50 rounded-full flex items-center justify-center text-gray-300 mb-6">
                         <Calendar size={40} />
                     </div>
-                    <h3 className="text-xl font-bold text-gray-800">No sessions scheduled</h3>
-                    <p className="text-gray-500 mt-2 max-w-xs text-center">Your upcoming sessions will appear here once they are confirmed or booked.</p>
+                    <h3 className="text-xl font-bold text-gray-800">No sessions found</h3>
+                    <p className="text-gray-500 mt-2 max-w-xs text-center">Try adjusting your filters or search term.</p>
                 </div>
             )}
         </div>

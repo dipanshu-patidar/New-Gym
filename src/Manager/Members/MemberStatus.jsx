@@ -1,28 +1,38 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Users, UserCheck, UserX, Clock, Filter, ArrowUpRight } from 'lucide-react';
+import { getMembers, getMemberStats } from '../../api/manager/managerApi';
 import '../../styles/GlobalDesign.css';
 
 const MemberStatus = () => {
     const [statusFilter, setStatusFilter] = useState('All');
+    const [members, setMembers] = useState([]);
+    const [stats, setStats] = useState([]);
+    const [loading, setLoading] = useState(true);
 
-    // Mock Summary Data
-    const stats = [
-        { title: 'Total Members', value: '1,250', change: '+12%', icon: Users, color: 'text-indigo-600', bg: 'bg-indigo-100' },
-        { title: 'Active Members', value: '980', change: '+5%', icon: UserCheck, color: 'text-green-600', bg: 'bg-green-100' },
-        { title: 'Expired Members', value: '120', change: '-2%', icon: Clock, color: 'text-red-600', bg: 'bg-red-100' },
-        { title: 'Inactive Members', value: '150', change: '+1%', icon: UserX, color: 'text-gray-600', bg: 'bg-gray-100' },
-    ];
+    useEffect(() => {
+        loadData();
+    }, [statusFilter]);
 
-    // Mock Table Data
-    const members = [
-        { id: 1, name: 'Alice Johnson', plan: 'Platinum', status: 'Active', expiry: '2025-06-15' },
-        { id: 2, name: 'Bob Smith', plan: 'Gold', status: 'Expired', expiry: '2024-01-20' },
-        { id: 3, name: 'Charlie Davis', plan: 'Silver', status: 'Inactive', expiry: '2024-11-05' },
-        { id: 4, name: 'Diana Prince', plan: 'Platinum', status: 'Active', expiry: '2025-08-30' },
-        { id: 5, name: 'Ethan Hunt', plan: 'Gold', status: 'Active', expiry: '2025-02-28' },
-    ];
+    const loadData = async () => {
+        setLoading(true);
+        const [memberData, statData] = await Promise.all([
+            getMembers({ filters: { status: statusFilter === 'All' ? '' : statusFilter }, limit: 100 }),
+            getMemberStats()
+        ]);
 
-    const filteredMembers = statusFilter === 'All' ? members : members.filter(m => m.status === statusFilter);
+        setMembers(memberData?.data || []);
+
+        if (statData) {
+            setStats([
+                { title: 'Total Members', value: (statData.total || 0).toLocaleString(), change: statData.trends?.total || '0%', icon: Users, color: 'text-indigo-600', bg: 'bg-indigo-100' },
+                { title: 'Active Members', value: (statData.active || 0).toLocaleString(), change: statData.trends?.active || '0%', icon: UserCheck, color: 'text-green-600', bg: 'bg-green-100' },
+                { title: 'Expired Members', value: (statData.expired || 0).toLocaleString(), change: statData.trends?.expired || '0%', icon: Clock, color: 'text-red-600', bg: 'bg-red-100' },
+                { title: 'Inactive Members', value: (statData.inactive || 0).toLocaleString(), change: statData.trends?.inactive || '0%', icon: UserX, color: 'text-gray-600', bg: 'bg-gray-100' },
+            ]);
+        }
+
+        setLoading(false);
+    };
 
     const getStatusColor = (status) => {
         switch (status) {
@@ -69,8 +79,8 @@ const MemberStatus = () => {
                                 key={status}
                                 onClick={() => setStatusFilter(status)}
                                 className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${statusFilter === status
-                                        ? 'bg-indigo-50 text-indigo-700 border border-indigo-100'
-                                        : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50'
+                                    ? 'bg-indigo-50 text-indigo-700 border border-indigo-100'
+                                    : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50'
                                     }`}
                             >
                                 {status}
@@ -90,24 +100,41 @@ const MemberStatus = () => {
                             </tr>
                         </thead>
                         <tbody className="bg-white divide-y divide-gray-100">
-                            {filteredMembers.map((member) => (
-                                <tr key={member.id} className="hover:bg-gray-50 transition-colors">
-                                    <td className="px-6 py-4 whitespace-nowrap">
-                                        <div className="text-sm font-medium text-gray-900">{member.name}</div>
-                                    </td>
-                                    <td className="px-6 py-4 whitespace-nowrap">
-                                        <div className="text-sm text-gray-600">{member.plan}</div>
-                                    </td>
-                                    <td className="px-6 py-4 whitespace-nowrap">
-                                        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusColor(member.status)}`}>
-                                            {member.status}
-                                        </span>
-                                    </td>
-                                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                                        {member.expiry}
+                            {loading ? (
+                                <tr>
+                                    <td colSpan="4" className="px-6 py-10 text-center">
+                                        <div className="flex items-center justify-center gap-2 text-indigo-600">
+                                            <div className="w-5 h-5 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
+                                            <span className="text-sm font-medium">Loading status data...</span>
+                                        </div>
                                     </td>
                                 </tr>
-                            ))}
+                            ) : members.length > 0 ? (
+                                members.map((member) => (
+                                    <tr key={member.id} className="hover:bg-gray-50 transition-colors">
+                                        <td className="px-6 py-4 whitespace-nowrap">
+                                            <div className="text-sm font-medium text-gray-900">{member.name}</div>
+                                        </td>
+                                        <td className="px-6 py-4 whitespace-nowrap">
+                                            <div className="text-sm text-gray-600">{member.plan}</div>
+                                        </td>
+                                        <td className="px-6 py-4 whitespace-nowrap">
+                                            <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusColor(member.status)}`}>
+                                                {member.status}
+                                            </span>
+                                        </td>
+                                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                            {member.expiryDate || member.expiry}
+                                        </td>
+                                    </tr>
+                                ))
+                            ) : (
+                                <tr>
+                                    <td colSpan="4" className="px-6 py-10 text-center text-gray-500 text-sm">
+                                        No members found for this status.
+                                    </td>
+                                </tr>
+                            )}
                         </tbody>
                     </table>
                 </div>

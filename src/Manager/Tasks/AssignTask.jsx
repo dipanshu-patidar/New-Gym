@@ -1,8 +1,11 @@
 import React, { useState } from 'react';
-import { Send, UserPlus, FileText, BarChart, Calendar } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Send, UserPlus, FileText, BarChart, Calendar, CheckCircle2 } from 'lucide-react';
+import { createTask } from '../../api/manager/managerApi';
 import '../../styles/GlobalDesign.css';
 
 const AssignTask = () => {
+    const navigate = useNavigate();
     const [formData, setFormData] = useState({
         title: '',
         description: '',
@@ -10,17 +13,39 @@ const AssignTask = () => {
         priority: 'Medium',
         dueDate: ''
     });
+    const [loading, setLoading] = useState(false);
+    const [success, setSuccess] = useState(false);
 
-    const staff = ['John Doe', 'Sarah Smith', 'Mike Wilson', 'Emily Brown'];
+    const staffList = ['John Doe', 'Sarah Smith', 'Mike Wilson', 'Emily Brown'];
 
     const handleChange = (e) => {
         const { name, value } = e.target;
         setFormData(prev => ({ ...prev, [name]: value }));
     };
 
-    const handleSubmit = (e) => {
+    const handleSubmit = async (e) => {
         e.preventDefault();
-        console.log('Task Assigned:', formData);
+        setLoading(true);
+        try {
+            await createTask(formData);
+            setSuccess(true);
+            setFormData({
+                title: '',
+                description: '',
+                assignTo: '',
+                priority: 'Medium',
+                dueDate: ''
+            });
+            setTimeout(() => {
+                setSuccess(false);
+                navigate('/manager/tasks/list');
+            }, 1500);
+        } catch (error) {
+            console.error('Task Assignment Failed:', error);
+            alert('Failed to assign task. Please try again.');
+        } finally {
+            setLoading(false);
+        }
     };
 
     return (
@@ -83,7 +108,7 @@ const AssignTask = () => {
                                         required
                                     >
                                         <option value="">Select Staff</option>
-                                        {staff.map(s => <option key={s} value={s}>{s}</option>)}
+                                        {staffList.map(s => <option key={s} value={s}>{s}</option>)}
                                     </select>
                                 </div>
 
@@ -124,12 +149,23 @@ const AssignTask = () => {
 
                             {/* Submit Button */}
                             <div className="pt-4">
+                                {success && (
+                                    <div className="mb-4 p-3 bg-green-50 border border-green-100 rounded-xl flex items-center gap-2 text-green-700 text-sm font-medium animate-bounce">
+                                        <CheckCircle2 size={16} />
+                                        Task assigned successfully!
+                                    </div>
+                                )}
                                 <button
                                     type="submit"
-                                    className="saas-btn w-full h-12 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl shadow-lg shadow-indigo-100 font-bold transition-all flex items-center justify-center gap-2 active:scale-[0.98]"
+                                    disabled={loading}
+                                    className={`saas-btn w-full h-12 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl shadow-lg shadow-indigo-100 font-bold transition-all flex items-center justify-center gap-2 active:scale-[0.98] ${loading ? 'opacity-70 cursor-not-allowed' : ''}`}
                                 >
-                                    <Send size={18} />
-                                    Assign Task
+                                    {loading ? (
+                                        <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                                    ) : (
+                                        <Send size={18} />
+                                    )}
+                                    {loading ? 'Assigning...' : 'Assign Task'}
                                 </button>
                             </div>
                         </div>

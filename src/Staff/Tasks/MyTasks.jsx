@@ -1,18 +1,37 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { ClipboardList, Clock, AlertCircle, CheckCircle2, User, Search, Filter } from 'lucide-react';
 import '../../styles/GlobalDesign.css';
+import { getMyTasks, updateTaskStatus } from '../../api/staff/taskApi';
 
 const MyTasks = () => {
     const [searchTerm, setSearchTerm] = useState('');
     const [statusFilter, setStatusFilter] = useState('All');
+    const [tasks, setTasks] = useState([]);
+    const [loading, setLoading] = useState(true);
 
-    // Mock Data
-    const tasks = [
-        { id: 1, title: 'Clean Cardio Area', from: 'Manager (Amit)', priority: 'Medium', due: 'Today, 02:00 PM', status: 'Pending' },
-        { id: 2, title: 'Check Locker Room Supplies', from: 'Manager (Amit)', priority: 'Low', due: 'Today, 04:00 PM', status: 'In Progress' },
-        { id: 3, title: 'Renew Rahul Sharma Membership', from: 'Front Desk Lead', priority: 'High', due: 'Today, 11:00 AM', status: 'Completed' },
-        { id: 4, title: 'Verify New Member Documents', from: 'Manager (Amit)', priority: 'Medium', due: 'Tomorrow, 10:00 AM', status: 'Pending' },
-    ];
+    useEffect(() => {
+        loadTasks();
+    }, [statusFilter, searchTerm]);
+
+    const loadTasks = async () => {
+        setLoading(true);
+        try {
+            const data = await getMyTasks({
+                status: statusFilter,
+                search: searchTerm
+            });
+            setTasks(data);
+        } catch (error) {
+            console.error("Failed to load tasks:", error);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleMarkComplete = async (taskId) => {
+        await updateTaskStatus(taskId, 'Completed');
+        loadTasks(); // Reload to reflect status change
+    };
 
     const getPriorityBadge = (priority) => {
         switch (priority) {
@@ -67,55 +86,82 @@ const MyTasks = () => {
                     </div>
                 </div>
 
-                <div className="overflow-x-auto">
-                    <table className="w-full text-left border-collapse staffdashboard-mytasks-table">
-                        <thead className="bg-gray-50/50">
+                <div className="saas-table-wrapper">
+                    <table className="saas-table saas-table-responsive">
+                        <thead>
                             <tr>
-                                <th className="px-6 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest border-b border-gray-100">Task Details</th>
-                                <th className="px-6 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest border-b border-gray-100">Assigned By</th>
-                                <th className="px-6 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest border-b border-gray-100 text-center">Priority</th>
-                                <th className="px-6 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest border-b border-gray-100">Due Date</th>
-                                <th className="px-6 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest border-b border-gray-100 text-center">Status</th>
-                                <th className="px-6 py-4 border-b border-gray-100"></th>
+                                <th>Task Details</th>
+                                <th>Assigned By</th>
+                                <th className="text-center">Priority</th>
+                                <th>Due Date</th>
+                                <th className="text-center">Status</th>
+                                <th className="text-right">Actions</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-gray-100">
-                            {tasks
-                                .filter(t => statusFilter === 'All' || t.status === statusFilter)
-                                .map((task) => (
+                            {loading ? (
+                                <tr>
+                                    <td colSpan="6" className="px-6 py-10 text-center">
+                                        <div className="flex items-center justify-center gap-2 text-indigo-600">
+                                            <div className="w-5 h-5 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
+                                            <span className="text-sm font-medium">Loading tasks...</span>
+                                        </div>
+                                    </td>
+                                </tr>
+                            ) : tasks.length > 0 ? (
+                                tasks.map((task) => (
                                     <tr key={task.id} className="hover:bg-gray-50 transition-all duration-200 group">
-                                        <td className="px-6 py-4">
+                                        <td data-label="Task Details">
                                             <p className="text-sm font-bold text-gray-800 tracking-tight group-hover:text-indigo-600 transition-colors">{task.title}</p>
                                         </td>
-                                        <td className="px-6 py-4">
+                                        <td data-label="Assigned By">
                                             <div className="flex items-center gap-2">
                                                 <User size={14} className="text-gray-400" />
-                                                <span className="text-xs font-semibold text-gray-600">{task.from}</span>
+                                                <span className="text-xs font-semibold text-gray-600">{task.assignedBy}</span>
                                             </div>
                                         </td>
-                                        <td className="px-6 py-4 text-center">
+                                        <td data-label="Priority" className="text-center">
                                             {getPriorityBadge(task.priority)}
                                         </td>
-                                        <td className="px-6 py-4">
+                                        <td data-label="Due Date">
                                             <div className="flex items-center gap-2 text-xs font-bold text-gray-500">
                                                 <Clock size={14} className="text-gray-400" />
                                                 {task.due}
                                             </div>
                                         </td>
-                                        <td className="px-6 py-4 text-center">
+                                        <td data-label="Status" className="text-center">
                                             {getStatusBadge(task.status)}
                                         </td>
-                                        <td className="px-6 py-4 text-right">
+                                        <td data-label="Actions" className="text-right">
                                             {task.status !== 'Completed' && (
-                                                <button className="bg-green-500 hover:bg-green-600 text-white p-2 rounded-lg shadow-sm transition-all active:scale-95">
+                                                <button
+                                                    onClick={() => handleMarkComplete(task.id)}
+                                                    className="bg-green-500 hover:bg-green-600 text-white p-2 rounded-lg shadow-sm transition-all active:scale-95"
+                                                    title="Mark Complete">
                                                     <CheckCircle2 size={16} />
                                                 </button>
                                             )}
                                         </td>
                                     </tr>
-                                ))}
+                                ))
+                            ) : (
+                                <tr>
+                                    <td colSpan="6" className="px-6 py-10 text-center text-gray-500 text-sm">
+                                        No tasks found matching your search.
+                                    </td>
+                                </tr>
+                            )}
                         </tbody>
                     </table>
+                </div>
+            </div>
+
+            <div className="mt-8 flex items-center justify-between text-[10px] text-gray-400 font-bold uppercase tracking-widest px-2">
+                <p>Showing {tasks.length} tasks</p>
+                <div className="flex gap-2">
+                    <button className="px-3 py-1 border border-gray-200 rounded hover:bg-white transition-colors">Prev</button>
+                    <button className="px-3 py-1 border border-indigo-600 bg-indigo-600 text-white rounded">1</button>
+                    <button className="px-3 py-1 border border-gray-200 rounded hover:bg-white transition-colors">Next</button>
                 </div>
             </div>
         </div>

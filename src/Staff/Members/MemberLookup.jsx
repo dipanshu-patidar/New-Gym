@@ -1,15 +1,34 @@
-import React, { useState } from 'react';
-import { Search, Eye, Filter, MoreVertical, User, Phone, CreditCard } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Search, Eye, CreditCard, Phone } from 'lucide-react';
+import { getMembers } from '../../api/staff/memberApi';
 import '../../styles/GlobalDesign.css';
 
 const MemberLookup = () => {
+    const navigate = useNavigate();
     const [searchTerm, setSearchTerm] = useState('');
-    const [results, setResults] = useState([
-        { id: 'MEM-101', name: 'Rahul Sharma', phone: '9876543210', plan: 'Gold Monthly', status: 'Active' },
-        { id: 'MEM-102', name: 'Vikram Malhotra', phone: '9876543211', plan: 'Platinum Annual', status: 'Active' },
-        { id: 'MEM-103', name: 'Amit Verma', phone: '9876543212', plan: 'Silver Monthly', status: 'Expired' },
-        { id: 'MEM-104', name: 'Sneha Gupta', phone: '9876543213', plan: 'Gold Monthly', status: 'Inactive' },
-    ]);
+    const [members, setMembers] = useState([]);
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        loadMembers();
+    }, []);
+
+    const loadMembers = async () => {
+        setLoading(true);
+        try {
+            const data = await getMembers();
+            setMembers(data);
+        } catch (error) {
+            console.error("Failed to load members:", error);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleViewProfile = (member) => {
+        navigate(`/staff/members/${member.id}`, { state: { member } });
+    };
 
     const getStatusBadge = (status) => {
         switch (status) {
@@ -19,6 +38,12 @@ const MemberLookup = () => {
             default: return null;
         }
     };
+
+    const filteredResults = members.filter(member =>
+        member.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        member.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        member.phone.includes(searchTerm)
+    );
 
     return (
         <div className="p-6 md:p-8 bg-gray-50 min-h-screen font-sans staffdashboard-memberlookup">
@@ -41,53 +66,72 @@ const MemberLookup = () => {
                     </div>
                 </div>
 
-                <div className="overflow-x-auto">
-                    <table className="w-full text-left border-collapse staffdashboard-memberlookup-table">
-                        <thead className="bg-gray-50/50">
+                <div className="saas-table-wrapper">
+                    <table className="saas-table saas-table-responsive">
+                        <thead>
                             <tr>
-                                <th className="px-6 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest">Member details</th>
-                                <th className="px-6 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest">Plan info</th>
-                                <th className="px-6 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest text-center">Status</th>
-                                <th className="px-6 py-4 text-right"></th>
+                                <th>Member details</th>
+                                <th>Plan info</th>
+                                <th className="text-center">Status</th>
+                                <th className="text-right">Actions</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-gray-100">
-                            {results.map((member) => (
-                                <tr key={member.id} className="hover:bg-gray-50 transition-all duration-200 group">
-                                    <td className="px-6 py-4">
-                                        <div className="flex items-center gap-4">
-                                            <div className="w-10 h-10 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold text-sm">
-                                                {member.name.charAt(0)}
-                                            </div>
-                                            <div>
-                                                <p className="text-sm font-bold text-gray-800 tracking-tight">{member.name}</p>
-                                                <div className="flex items-center gap-3 mt-0.5">
-                                                    <span className="text-[11px] text-gray-400 font-medium flex items-center gap-1">
-                                                        <CreditCard size={10} /> {member.id}
-                                                    </span>
-                                                    <span className="text-[11px] text-gray-400 font-medium flex items-center gap-1">
-                                                        <Phone size={10} /> {member.phone}
-                                                    </span>
-                                                </div>
-                                            </div>
+                            {loading ? (
+                                <tr>
+                                    <td colSpan="4" className="px-6 py-10 text-center">
+                                        <div className="flex items-center justify-center gap-2 text-indigo-600">
+                                            <div className="w-5 h-5 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
+                                            <span className="text-sm font-medium">Loading records...</span>
                                         </div>
                                     </td>
-                                    <td className="px-6 py-4">
-                                        <span className="text-xs font-bold text-gray-600 px-2 py-1 bg-gray-100 rounded-lg">
-                                            {member.plan}
-                                        </span>
-                                    </td>
-                                    <td className="px-6 py-4 text-center">
-                                        {getStatusBadge(member.status)}
-                                    </td>
-                                    <td className="px-6 py-4 text-right">
-                                        <button className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-2 ml-auto shadow-sm active:scale-95">
-                                            <Eye size={14} />
-                                            View Profile
-                                        </button>
+                                </tr>
+                            ) : filteredResults.length > 0 ? (
+                                filteredResults.map((member) => (
+                                    <tr key={member.id} className="hover:bg-gray-50 transition-all duration-200 group">
+                                        <td data-label="Member details">
+                                            <div className="flex items-center gap-4">
+                                                <div className="w-10 h-10 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold text-sm">
+                                                    {member.name.charAt(0)}
+                                                </div>
+                                                <div>
+                                                    <p className="text-sm font-bold text-gray-800 tracking-tight">{member.name}</p>
+                                                    <div className="flex items-center gap-3 mt-0.5">
+                                                        <span className="text-[11px] text-gray-400 font-medium flex items-center gap-1">
+                                                            <CreditCard size={10} /> {member.id}
+                                                        </span>
+                                                        <span className="text-[11px] text-gray-400 font-medium flex items-center gap-1">
+                                                            <Phone size={10} /> {member.phone}
+                                                        </span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td data-label="Plan info">
+                                            <span className="text-xs font-bold text-gray-600 px-2 py-1 bg-gray-100 rounded-lg">
+                                                {member.plan}
+                                            </span>
+                                        </td>
+                                        <td data-label="Status" className="text-center">
+                                            {getStatusBadge(member.status)}
+                                        </td>
+                                        <td data-label="Actions" className="text-right">
+                                            <button
+                                                onClick={() => handleViewProfile(member)}
+                                                className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-2 ml-auto shadow-sm active:scale-95">
+                                                <Eye size={14} />
+                                                View Profile
+                                            </button>
+                                        </td>
+                                    </tr>
+                                ))
+                            ) : (
+                                <tr>
+                                    <td colSpan="4" className="px-6 py-10 text-center text-gray-500 text-sm">
+                                        No members found matching "{searchTerm}"
                                     </td>
                                 </tr>
-                            ))}
+                            )}
                         </tbody>
                     </table>
                 </div>

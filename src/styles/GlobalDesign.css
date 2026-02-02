@@ -51,8 +51,8 @@ body {
     width: 100%;
     max-width: 100%;
     min-height: 100vh;
-    padding: 1.5rem;
-    /* p-6 */
+    padding: 1rem;
+    /* p-4 on mobile */
     box-sizing: border-box;
 }
 
@@ -65,19 +65,29 @@ body {
 
 /* Standard Section Spacing */
 .saas-section {
-    margin-bottom: 2rem;
-    /* mb-8 */
+    margin-bottom: 1.5rem;
+    /* Reduced on mobile */
+}
+
+@media (min-width: 768px) {
+    .saas-section {
+        margin-bottom: 2rem;
+    }
 }
 
 /* Grid Layouts for inputs/cards */
 .saas-grid {
     display: grid;
     grid-template-columns: 1fr;
-    gap: 1.5rem;
-    /* gap-6 */
+    gap: 1rem;
+    /* Reduced gap on mobile */
 }
 
 @media (min-width: 768px) {
+    .saas-grid {
+        gap: 1.5rem;
+    }
+
     .saas-grid-2 {
         grid-template-columns: repeat(2, 1fr);
     }
@@ -87,20 +97,32 @@ body {
     }
 }
 
+@media (min-width: 1024px) {
+    .saas-grid-4 {
+        grid-template-columns: repeat(4, 1fr);
+    }
+}
+
 /* --------------------------------------------------------------------------
    3. CARD SYSTEM (CORE)
    -------------------------------------------------------------------------- */
 .saas-card {
     background-color: var(--bg-card);
-    border-radius: var(--radius-xl);
-    padding: 1.5rem;
-    /* p-6 */
-    margin-bottom: 2rem;
-    /* mb-8 */
+    border-radius: var(--radius-md);
+    /* Slightly smaller on mobile */
+    padding: 1rem;
+    /* p-4 on mobile */
+    margin-bottom: 1rem;
     box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
-    /* shadow-sm */
-    border: 1px solid #e5e7eb;
-    /* Optional subtle border for definition */
+    border: 1px solid var(--border-light);
+}
+
+@media (min-width: 768px) {
+    .saas-card {
+        border-radius: var(--radius-xl);
+        padding: 1.5rem;
+        margin-bottom: 2rem;
+    }
 }
 
 .saas-card.shadow-md {
@@ -118,26 +140,21 @@ body {
 
 .saas-label {
     display: block;
-    font-size: 0.875rem;
-    /* text-sm */
+    font-size: 0.8125rem;
     font-weight: 500;
-    /* font-medium */
-    color: #4b5563;
-    /* text-gray-600 */
+    color: var(--text-primary);
     margin-bottom: 0.25rem;
-    /* mb-1 */
 }
 
 .saas-input,
 .saas-select,
 .saas-textarea {
-    padding: 0.5rem 1rem;
-    /* px-4 py-2 */
-    background-color: #ffffff;
+    padding: 0.5rem 0.875rem;
+    background-color: var(--bg-surface);
     border: 1px solid var(--border-color);
-    border-radius: var(--radius-lg);
-    font-size: 0.875rem;
-    color: #111827;
+    border-radius: var(--radius-sm);
+    font-size: 0.9375rem;
+    color: var(--text-primary);
     width: 100%;
     transition: all 0.2s;
 }
@@ -149,7 +166,6 @@ body {
 
 .saas-textarea {
     min-height: 8rem;
-    /* Reasonable default for textareas */
     resize: vertical;
 }
 
@@ -158,8 +174,7 @@ body {
 .saas-textarea:focus {
     outline: none;
     border-color: var(--primary-color);
-    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2);
-    /* focus:ring-2 blue */
+    box-shadow: 0 0 0 3px rgba(var(--primary-color-rgb), 0.1);
 }
 
 /* --------------------------------------------------------------------------
@@ -169,90 +184,95 @@ body {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: 0.625rem 1.25rem;
-    /* px-5 py-2.5 */
-    border-radius: var(--radius-lg);
-    font-size: 0.875rem;
+    padding: 0.65rem 1.25rem;
+    border-radius: var(--radius-sm);
+    font-size: 0.9375rem;
     font-weight: 500;
     cursor: pointer;
     transition: all 0.2s;
     border: none;
     white-space: nowrap;
+    min-height: 44px;
+    /* Minimum tap target for mobile */
 }
 
-/* Primary Button */
-.saas-btn-primary {
-    background-color: var(--primary-color);
-    color: white;
-}
-
-.saas-btn-primary:hover {
-    background-color: var(--primary-hover);
-}
-
-/* Secondary Button */
-.saas-btn-secondary {
-    background-color: var(--secondary-bg);
-    color: #374151;
-    /* text-gray-700 */
-}
-
-.saas-btn-secondary:hover {
-    background-color: var(--secondary-hover);
-}
-
-/* Danger Button */
-.saas-btn-danger {
-    background-color: var(--danger-color);
-    color: white;
-}
-
-.saas-btn-danger:hover {
-    background-color: var(--danger-hover);
+/* Mobile full-width buttons utility */
+@media (max-width: 767px) {
+    .saas-btn-mobile-full {
+        width: 100%;
+    }
 }
 
 /* --------------------------------------------------------------------------
-   6. TABLE DESIGN
+   6. TABLE DESIGN (RESPONSIVE)
    -------------------------------------------------------------------------- */
 .saas-table-wrapper {
     width: 100%;
     overflow-x: auto;
-    border-radius: var(--radius-lg);
-    border: 1px solid #e5e7eb;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-light);
+    background: var(--bg-surface);
 }
 
 .saas-table {
     width: 100%;
     border-collapse: collapse;
-    background-color: white;
 }
 
 .saas-table th {
-    background-color: #f3f4f6;
-    /* bg-gray-100 */
-    color: #4b5563;
-    /* text-gray-600 */
+    background-color: var(--primary-light);
+    color: var(--primary-color);
     font-weight: 600;
     text-transform: uppercase;
     font-size: 0.75rem;
     letter-spacing: 0.05em;
-    padding: 0.75rem 1rem;
-    /* px-4 py-3 */
+    padding: 1rem;
     text-align: left;
-    border-bottom: 1px solid #e5e7eb;
+    border-bottom: 1px solid var(--border-light);
 }
 
 .saas-table td {
-    padding: 0.75rem 1rem;
-    /* px-4 py-3 */
-    border-bottom: 1px solid #f3f4f6;
-    font-size: 0.875rem;
-    color: #374151;
+    padding: 1rem;
+    border-bottom: 1px solid var(--border-light);
+    font-size: 0.9rem;
 }
 
-.saas-table tr:hover {
-    background-color: #f9fafb;
-    /* hover:bg-gray-50 */
+/* Responsive Table: Converts to Cards on Mobile */
+@media (max-width: 767px) {
+    .saas-table-responsive thead {
+        display: none;
+        /* Hide headers on mobile */
+    }
+
+    .saas-table-responsive tr {
+        display: block;
+        margin-bottom: 1rem;
+        border: 1px solid var(--border-light);
+        border-radius: var(--radius-md);
+        padding: 0.5rem;
+    }
+
+    .saas-table-responsive td {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        text-align: right;
+        border-bottom: 1px solid var(--border-light);
+        padding: 0.75rem 0.5rem;
+    }
+
+    .saas-table-responsive td:last-child {
+        border-bottom: none;
+    }
+
+    .saas-table-responsive td::before {
+        content: attr(data-label);
+        font-weight: 600;
+        text-transform: uppercase;
+        font-size: 0.7rem;
+        color: var(--text-secondary);
+        text-align: left;
+    }
 }
 
 /* --------------------------------------------------------------------------
@@ -262,6 +282,8 @@ body {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
 }
 
 .saas-badge {
@@ -271,4 +293,146 @@ body {
     border-radius: 9999px;
     font-size: 0.75rem;
     font-weight: 600;
+}
+
+/* --------------------------------------------------------------------------
+   8. LAYOUT SYSTEM (MODERN FLEXBOX FIXED)
+   -------------------------------------------------------------------------- */
+
+html,
+body {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    /* Vital for independent scroll */
+}
+
+#root {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+}
+
+.layout-wrapper {
+    display: flex;
+    width: 100vw;
+    height: 100%;
+    /* Fill viewport */
+    background-color: var(--bg-body);
+    overflow: hidden;
+    /* Stop whole page scroll */
+}
+
+/* Sidebar */
+.sidebar {
+    width: var(--sidebar-visible-width);
+    height: 100%;
+    background-color: var(--bg-surface);
+    box-shadow: var(--shadow-md);
+    transition: width var(--transition-normal);
+    z-index: 1000;
+    flex-shrink: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+@media (max-width: 1023px) {
+    .sidebar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        transform: translateX(-100%);
+        transition: transform var(--transition-normal);
+    }
+
+    .sidebar.visible {
+        transform: translateX(0);
+    }
+}
+
+@media (min-width: 1024px) {
+    .sidebar.collapsed {
+        width: var(--sidebar-collapsed-width);
+    }
+}
+
+/* Main Page Area holding Topbar + Content */
+.layout-page {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-width: 0;
+    margin-left: 0 !important;
+    /* No more margin hacks needed */
+    position: relative;
+    background-color: var(--bg-body);
+}
+
+/* Topbar - No longer fixed on desktop */
+.topbar {
+    height: var(--topbar-height);
+    width: 100%;
+    background-color: var(--bg-body);
+    display: flex;
+    align-items: center;
+    padding: 0 1rem;
+    flex-shrink: 0;
+    z-index: 900;
+    position: relative !important;
+    left: auto !important;
+    right: auto !important;
+    border-bottom: 1px solid var(--border-light);
+}
+
+@media (min-width: 1024px) {
+    .topbar {
+        padding: 0 2rem;
+    }
+}
+
+/* Content Wrapper - THE SCROLLABLE AREA */
+.content-wrapper {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    width: 100%;
+    height: 100%;
+    position: relative;
+}
+
+/* Standard container inside content wrapper */
+.saas-container {
+    width: 100%;
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 1.5rem 1rem;
+    min-height: auto;
+    /* Remove min-height vh constraints */
+}
+
+@media (min-width: 768px) {
+    .saas-container {
+        padding: 2rem;
+    }
+}
+
+/* Mobile Overlay */
+.mobile-overlay {
+    position: fixed;
+    inset: 0;
+    background-color: rgba(0, 0, 0, 0.5);
+    z-index: 950;
+    backdrop-filter: blur(2px);
+    display: none;
+}
+
+@media (max-width: 1023px) {
+    .mobile-sidebar-open .mobile-overlay {
+        display: block;
+    }
 }

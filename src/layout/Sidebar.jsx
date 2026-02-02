@@ -3,37 +3,22 @@ import { NavLink, useLocation } from 'react-router-dom';
 import { MENU_CONFIG } from '../config/menuConfig';
 import { ChevronRight, ChevronDown, Circle } from 'lucide-react';
 
-const Sidebar = ({ role, collapsed, toggleSidebar }) => {
+const Sidebar = ({ role, collapsed, toggleSidebar, isMobile }) => {
     const menus = MENU_CONFIG[role] || [];
     const location = useLocation();
 
     return (
-        <aside
-            className={`sidebar ${collapsed ? 'collapsed' : ''}`}
-            style={{
-                width: collapsed ? 'var(--sidebar-collapsed-width)' : 'var(--sidebar-width)',
-                position: 'fixed',
-                left: 0,
-                top: 0,
-                height: '100vh',
-                backgroundColor: 'var(--bg-surface)',
-                boxShadow: 'var(--shadow-md)',
-                transition: 'width var(--transition-normal)',
-                zIndex: 1000,
-                display: 'flex',
-                flexDirection: 'column',
-            }}
-        >
+        <aside className={`sidebar ${collapsed ? 'collapsed' : 'visible'}`}>
             {/* Sidebar Header */}
             <div style={{
                 height: 'var(--topbar-height)',
                 display: 'flex',
                 alignItems: 'center',
                 padding: '0 1.5rem',
-                justifyContent: collapsed ? 'center' : 'flex-start',
+                justifyContent: (collapsed && !isMobile) ? 'center' : 'flex-start',
                 borderBottom: '1px solid transparent'
             }}>
-                {collapsed ? (
+                {(collapsed && !isMobile) ? (
                     <div style={{
                         width: '32px',
                         height: '32px',
@@ -46,7 +31,7 @@ const Sidebar = ({ role, collapsed, toggleSidebar }) => {
                         fontWeight: 'bold'
                     }}>N</div>
                 ) : (
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', width: '100%' }}>
                         <div style={{
                             width: '32px',
                             height: '32px',
@@ -57,10 +42,17 @@ const Sidebar = ({ role, collapsed, toggleSidebar }) => {
                             justifyContent: 'center',
                             color: '#fff',
                             fontWeight: 'bold',
+                            flexShrink: 0
                         }}>N</div>
-                        <span style={{ fontSize: '1.25rem', fontWeight: '700', color: 'var(--text-primary)', letterSpacing: '-0.5px' }}>
+                        <span style={{ fontSize: '1.25rem', fontWeight: '700', color: 'var(--text-primary)', letterSpacing: '-0.5px', whiteSpace: 'nowrap' }}>
                             New Gym
                         </span>
+                        {/* Mobile Close Button */}
+                        {isMobile && (
+                            <button onClick={toggleSidebar} style={{ marginLeft: 'auto', background: 'transparent', border: 'none', color: 'var(--text-secondary)' }}>
+                                <Circle size={10} fill="var(--danger-color)" stroke="none" />
+                            </button>
+                        )}
                     </div>
                 )}
             </div>
@@ -73,7 +65,7 @@ const Sidebar = ({ role, collapsed, toggleSidebar }) => {
                             key={index}
                             item={item}
                             path={location.pathname}
-                            collapsed={collapsed}
+                            collapsed={collapsed && !isMobile}
                         />
                     ))}
                 </ul>

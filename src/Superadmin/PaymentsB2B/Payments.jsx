@@ -13,10 +13,16 @@ const Payments = () => {
         failed: '₹0'
     });
     const [loading, setLoading] = useState(true);
+    const [currentPage, setCurrentPage] = useState(1);
+    const itemsPerPage = 5;
 
     useEffect(() => {
         loadPayments();
     }, []);
+
+    useEffect(() => {
+        setCurrentPage(1);
+    }, [paymentMethodFilter, statusFilter]);
 
     const loadPayments = async () => {
         setLoading(true);
@@ -42,6 +48,23 @@ const Payments = () => {
         const matchesStatus = statusFilter === 'all' || payment.status.toLowerCase() === statusFilter.toLowerCase();
         return matchesMethod && matchesStatus;
     });
+
+    // Pagination Logic
+    const totalPages = Math.ceil(filteredPayments.length / itemsPerPage);
+    const startIndex = (currentPage - 1) * itemsPerPage;
+    const paginatedPayments = filteredPayments.slice(startIndex, startIndex + itemsPerPage);
+
+    const handlePrevPage = () => {
+        if (currentPage > 1) setCurrentPage(currentPage - 1);
+    };
+
+    const handleNextPage = () => {
+        if (currentPage < totalPages) setCurrentPage(currentPage + 1);
+    };
+
+    const handlePageClick = (page) => {
+        setCurrentPage(page);
+    };
 
     const handleUpdateStatus = async (paymentId, newStatus) => {
         await updatePaymentStatus(paymentId, newStatus);
@@ -142,101 +165,101 @@ const Payments = () => {
             </div>
 
             {/* Payments Table */}
-            <div className="bg-white rounded-lg shadow-md overflow-hidden">
-                <div className="overflow-x-auto">
-                    <table className="superadmindashboard-payments-table w-full">
-                        <thead className="bg-gray-50 border-b border-gray-200">
-                            <tr>
-                                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                                    Payment ID
-                                </th>
-                                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                                    Gym Name
-                                </th>
-                                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                                    Amount
-                                </th>
-                                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                                    Method
-                                </th>
-                                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                                    Status
-                                </th>
-                                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                                    Date
-                                </th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-gray-200">
-                            {filteredPayments.length > 0 ? (
-                                filteredPayments.map((payment) => (
-                                    <tr key={payment.paymentId} className="hover:bg-gray-50 transition-colors">
-                                        <td className="px-6 py-4 whitespace-nowrap">
-                                            <span className="text-sm font-semibold text-blue-600">
-                                                {payment.paymentId}
-                                            </span>
-                                        </td>
-                                        <td className="px-6 py-4 whitespace-nowrap">
-                                            <span className="text-sm text-gray-800 font-medium">
-                                                {payment.gymName}
-                                            </span>
-                                        </td>
-                                        <td className="px-6 py-4 whitespace-nowrap">
-                                            <span className="text-sm font-semibold text-gray-900">
-                                                {payment.amount}
-                                            </span>
-                                        </td>
-                                        <td className="px-6 py-4 whitespace-nowrap">
-                                            <span className="text-sm text-gray-600">
-                                                {payment.method}
-                                            </span>
-                                        </td>
-                                        <td className="px-6 py-4 whitespace-nowrap">
-                                            {getStatusBadge(payment.status)}
-                                        </td>
-                                        <td className="px-6 py-4 whitespace-nowrap">
-                                            <span className="text-sm text-gray-600">
-                                                {new Date(payment.date).toLocaleDateString('en-IN')}
-                                            </span>
-                                        </td>
-                                    </tr>
-                                ))
-                            ) : (
-                                <tr>
-                                    <td colSpan="6" className="px-6 py-12 text-center">
-                                        <div className="text-gray-400">
-                                            <CreditCard className="w-12 h-12 mx-auto mb-3 opacity-50" />
-                                            <p className="text-sm font-medium">No payments found</p>
-                                            <p className="text-xs mt-1">Try adjusting your filters</p>
-                                        </div>
+            <div className="saas-table-wrapper">
+                <table className="saas-table saas-table-responsive w-full">
+                    <thead>
+                        <tr>
+                            <th>Payment ID</th>
+                            <th>Gym Name</th>
+                            <th>Amount</th>
+                            <th>Method</th>
+                            <th>Status</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {paginatedPayments.length > 0 ? (
+                            paginatedPayments.map((payment) => (
+                                <tr key={payment.paymentId}>
+                                    <td data-label="Payment ID">
+                                        <span className="text-sm font-semibold text-blue-600">
+                                            {payment.paymentId}
+                                        </span>
+                                    </td>
+                                    <td data-label="Gym Name">
+                                        <span className="text-sm text-gray-800 font-medium">
+                                            {payment.gymName}
+                                        </span>
+                                    </td>
+                                    <td data-label="Amount">
+                                        <span className="text-sm font-semibold text-gray-900">
+                                            {payment.amount}
+                                        </span>
+                                    </td>
+                                    <td data-label="Method">
+                                        <span className="text-sm text-gray-600">
+                                            {payment.method}
+                                        </span>
+                                    </td>
+                                    <td data-label="Status">
+                                        {getStatusBadge(payment.status)}
+                                    </td>
+                                    <td data-label="Date">
+                                        <span className="text-sm text-gray-600">
+                                            {new Date(payment.date).toLocaleDateString('en-IN')}
+                                        </span>
                                     </td>
                                 </tr>
-                            )}
-                        </tbody>
-                    </table>
-                </div>
-
-                {/* Pagination */}
-                {filteredPayments.length > 0 && (
-                    <div className="bg-gray-50 px-6 py-4 border-t border-gray-200 flex items-center justify-between">
-                        <div className="text-sm text-gray-600">
-                            Showing <span className="font-semibold">{filteredPayments.length}</span> of{' '}
-                            <span className="font-semibold">{paymentsData.length}</span> payments
-                        </div>
-                        <div className="flex gap-2">
-                            <button className="px-4 py-2 border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-100 transition-colors">
-                                Previous
-                            </button>
-                            <button className="px-4 py-2 bg-blue-500 text-white rounded-lg text-sm font-medium hover:bg-blue-600 transition-colors">
-                                1
-                            </button>
-                            <button className="px-4 py-2 border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-100 transition-colors">
-                                Next
-                            </button>
-                        </div>
-                    </div>
-                )}
+                            ))
+                        ) : (
+                            <tr>
+                                <td colSpan="6" className="px-6 py-12 text-center">
+                                    <div className="text-gray-400">
+                                        <CreditCard className="w-12 h-12 mx-auto mb-3 opacity-50" />
+                                        <p className="text-sm font-medium">No payments found</p>
+                                        <p className="text-xs mt-1">Try adjusting your filters</p>
+                                    </div>
+                                </td>
+                            </tr>
+                        )}
+                    </tbody>
+                </table>
             </div>
+
+            {/* Pagination */}
+            {filteredPayments.length > 0 && (
+                <div className="bg-gray-50 px-6 py-4 border-t border-gray-200 flex items-center justify-between mt-4 rounded-lg shadow-sm">
+                    <div className="text-sm text-gray-600">
+                        Showing <span className="font-semibold">{startIndex + 1}</span> to <span className="font-semibold">{Math.min(startIndex + itemsPerPage, filteredPayments.length)}</span> of{' '}
+                        <span className="font-semibold">{filteredPayments.length}</span> payments
+                    </div>
+                    <div className="flex gap-2">
+                        <button
+                            className="px-4 py-2 border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-100 transition-colors disabled:opacity-50"
+                            onClick={handlePrevPage}
+                            disabled={currentPage === 1}
+                        >
+                            Previous
+                        </button>
+                        {[...Array(totalPages)].map((_, index) => (
+                            <button
+                                key={index + 1}
+                                className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${currentPage === index + 1 ? 'bg-blue-500 text-white' : 'border border-gray-300 text-gray-700 hover:bg-gray-100'}`}
+                                onClick={() => handlePageClick(index + 1)}
+                            >
+                                {index + 1}
+                            </button>
+                        ))}
+                        <button
+                            className="px-4 py-2 border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-100 transition-colors disabled:opacity-50"
+                            onClick={handleNextPage}
+                            disabled={currentPage === totalPages}
+                        >
+                            Next
+                        </button>
+                    </div>
+                </div>
+            )}
         </div>
     );
 };

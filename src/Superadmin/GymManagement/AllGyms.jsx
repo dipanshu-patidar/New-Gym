@@ -57,9 +57,9 @@ const AllGyms = () => {
     }
 
     return (
-        <div className="p-6 max-w-7xl mx-auto space-y-6">
+        <div className="saas-container">
             {/* Header Section */}
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8 animate-slide-up">
                 <div>
                     <h1 className="text-2xl font-bold text-gray-900 tracking-tight">Gym Management</h1>
                     <p className="text-sm text-gray-500 mt-1">Manage all gym branches and their statuses.</p>
@@ -67,14 +67,14 @@ const AllGyms = () => {
                 <div className="flex items-center gap-3">
                     <button
                         onClick={handleExport}
-                        className="inline-flex items-center justify-center px-4 py-2.5 bg-white border border-gray-200 text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-50 transition-colors shadow-sm"
+                        className="saas-btn saas-btn-secondary"
                     >
                         <Download className="w-4 h-4 mr-2" />
                         Export
                     </button>
                     <button
                         onClick={() => navigate('/gyms/add')}
-                        className="inline-flex items-center justify-center px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-lg transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
+                        className="saas-btn saas-btn-primary"
                     >
                         <Plus className="w-4 h-4 mr-2" />
                         Add New Gym
@@ -83,7 +83,7 @@ const AllGyms = () => {
             </div>
 
             {/* Filters & Search */}
-            <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4 sticky top-0 z-10">
+            <div className="saas-card mb-6 animate-slide-up">
                 <div className="flex flex-col md:flex-row gap-4 justify-between items-center">
                     <div className="relative w-full md:w-96 group">
                         <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -91,14 +91,14 @@ const AllGyms = () => {
                         </div>
                         <input
                             type="text"
-                            className="block w-full pl-10 pr-3 py-2.5 border border-gray-200 rounded-lg text-sm text-gray-900 placeholder-gray-400 focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all outline-none bg-gray-50 focus:bg-white"
+                            className="saas-input pl-10"
                             placeholder="Search gyms, branches..."
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
                         />
                     </div>
 
-                    <div className="flex items-center gap-3 w-full md:w-auto overflow-x-auto pb-2 md:pb-0">
+                    <div className="flex items-center gap-2 w-full md:w-auto overflow-x-auto pb-2 md:pb-0">
                         {['All', 'Active', 'Suspended'].map((status) => (
                             <button
                                 key={status}
@@ -115,145 +115,92 @@ const AllGyms = () => {
                 </div>
             </div>
 
-            {/* Desktop Table View */}
-            <div className="hidden md:block bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-                <div className="overflow-x-auto">
-                    <table className="min-w-full divide-y divide-gray-200">
-                        <thead className="bg-gray-50">
+            {/* Combined View using Responsive Table */}
+            <div className="saas-card p-0 overflow-hidden animate-slide-up delay-200">
+                <div className="saas-table-wrapper">
+                    <table className="saas-table saas-table-responsive">
+                        <thead>
                             <tr>
-                                <th scope="col" className="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Gym Detail</th>
-                                <th scope="col" className="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Contact Info</th>
-                                <th scope="col" className="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Location</th>
-                                <th scope="col" className="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Status</th>
-                                <th scope="col" className="px-6 py-4 text-right text-xs font-semibold text-gray-500 uppercase tracking-wider">Actions</th>
+                                <th>Gym Detail</th>
+                                <th>Contact Info</th>
+                                <th>Location</th>
+                                <th>Status</th>
+                                <th className="text-right">Actions</th>
                             </tr>
                         </thead>
-                        <tbody className="bg-white divide-y divide-gray-200">
-                            {filteredGyms.map((gym) => (
-                                <tr key={gym.id} className="hover:bg-gray-50 transition-colors duration-150">
-                                    <td className="px-6 py-4 whitespace-nowrap">
-                                        <div className="flex items-center">
-                                            <div className="h-10 w-10 flex-shrink-0 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-600 font-bold text-lg">
-                                                {gym.gymName.charAt(0)}
+                        <tbody>
+                            {filteredGyms.length > 0 ? (
+                                filteredGyms.map((gym) => (
+                                    <tr key={gym.id}>
+                                        <td data-label="Gym Detail">
+                                            <div className="flex items-center">
+                                                <div className="h-10 w-10 flex-shrink-0 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-600 font-bold text-lg">
+                                                    {gym.gymName.charAt(0)}
+                                                </div>
+                                                <div className="ml-4 text-left">
+                                                    <div className="text-sm font-semibold text-gray-900">{gym.gymName}</div>
+                                                    <div className="text-sm text-gray-500">{gym.branchName}</div>
+                                                </div>
                                             </div>
-                                            <div className="ml-4">
-                                                <div className="text-sm font-semibold text-gray-900">{gym.gymName}</div>
-                                                <div className="text-sm text-gray-500">{gym.branchName}</div>
+                                        </td>
+                                        <td data-label="Contact Info">
+                                            <div className="text-left">
+                                                <div className="text-sm text-gray-900">{gym.owner}</div>
+                                                <div className="text-sm text-gray-500">{gym.phone}</div>
                                             </div>
-                                        </div>
-                                    </td>
-                                    <td className="px-6 py-4 whitespace-nowrap">
-                                        <div className="text-sm text-gray-900">{gym.owner}</div>
-                                        <div className="text-sm text-gray-500">{gym.phone}</div>
-                                    </td>
-                                    <td className="px-6 py-4 whitespace-nowrap">
-                                        <div className="flex items-center text-sm text-gray-500 max-w-xs truncate">
-                                            <MapPin className="flex-shrink-0 mr-1.5 h-4 w-4 text-gray-400" />
-                                            {gym.location}
-                                        </div>
-                                    </td>
-                                    <td className="px-6 py-4 whitespace-nowrap">
-                                        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${gym.status === 'Active'
-                                            ? 'bg-green-100 text-green-800'
-                                            : 'bg-red-100 text-red-800'
-                                            }`}>
-                                            <span className={`w-1.5 h-1.5 rounded-full mr-1.5 ${gym.status === 'Active' ? 'bg-green-600' : 'bg-red-600'
-                                                }`}></span>
-                                            {gym.status}
-                                        </span>
-                                    </td>
-                                    <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                                        <div className="flex items-center justify-end gap-2">
-                                            <button
-                                                onClick={() => handleView(gym)}
-                                                className="text-indigo-600 hover:text-indigo-900 bg-indigo-50 hover:bg-indigo-100 p-2 rounded-lg transition-colors"
-                                            >
-                                                <Eye className="w-4 h-4" />
-                                            </button>
-                                            <button
-                                                onClick={() => handleToggleStatus(gym.id)}
-                                                className={`${gym.status === 'Active' ? 'text-orange-600 hover:text-orange-900 bg-orange-50 hover:bg-orange-100' : 'text-green-600 hover:text-green-900 bg-green-50 hover:bg-green-100'} p-2 rounded-lg transition-colors`}
-                                                title={gym.status === 'Active' ? 'Suspend' : 'Activate'}
-                                            >
-                                                <Ban className="w-4 h-4" />
-                                            </button>
-                                            <button
-                                                onClick={() => handleDelete(gym.id)}
-                                                className="text-red-600 hover:text-red-900 bg-red-50 hover:bg-red-100 p-2 rounded-lg transition-colors"
-                                            >
-                                                <Trash2 className="w-4 h-4" />
-                                            </button>
+                                        </td>
+                                        <td data-label="Location">
+                                            <div className="flex items-center text-sm text-gray-500 max-w-xs justify-end md:justify-start">
+                                                <MapPin className="flex-shrink-0 mr-1.5 h-4 w-4 text-gray-400" />
+                                                <span className="truncate">{gym.location}</span>
+                                            </div>
+                                        </td>
+                                        <td data-label="Status">
+                                            <span className={`saas-badge ${gym.status === 'Active' ? 'badge-green' : 'badge-red'}`}>
+                                                <span className={`badge-dot ${gym.status === 'Active' ? 'bg-green-600' : 'bg-red-600'}`}></span>
+                                                {gym.status}
+                                            </span>
+                                        </td>
+                                        <td data-label="Actions">
+                                            <div className="flex items-center justify-end gap-2">
+                                                <button
+                                                    onClick={() => handleView(gym)}
+                                                    className="p-2 text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
+                                                    title="View Details"
+                                                >
+                                                    <Eye className="w-4 h-4" />
+                                                </button>
+                                                <button
+                                                    onClick={() => handleToggleStatus(gym.id)}
+                                                    className={`p-2 rounded-lg transition-colors ${gym.status === 'Active' ? 'text-orange-600 hover:bg-orange-50' : 'text-green-600 hover:bg-green-50'}`}
+                                                    title={gym.status === 'Active' ? 'Suspend' : 'Activate'}
+                                                >
+                                                    <Ban className="w-4 h-4" />
+                                                </button>
+                                                <button
+                                                    onClick={() => handleDelete(gym.id)}
+                                                    className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                                                    title="Delete"
+                                                >
+                                                    <Trash2 className="w-4 h-4" />
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                ))
+                            ) : (
+                                <tr>
+                                    <td colSpan="5" className="px-6 py-12 text-center text-gray-500">
+                                        <div className="flex flex-col items-center">
+                                            <Search className="h-8 w-8 text-gray-300 mb-2" />
+                                            <p>No gyms found matching your criteria.</p>
                                         </div>
                                     </td>
                                 </tr>
-                            ))}
+                            )}
                         </tbody>
                     </table>
                 </div>
-            </div>
-
-            {/* Mobile Card Layout */}
-            <div className="grid grid-cols-1 gap-4 md:hidden">
-                {filteredGyms.map((gym) => (
-                    <div key={gym.id} className="bg-white rounded-xl shadow-sm border border-gray-200 p-5 flex flex-col gap-4">
-                        <div className="flex items-start justify-between">
-                            <div className="flex items-center gap-3">
-                                <div className="h-10 w-10 flex-shrink-0 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-600 font-bold text-lg">
-                                    {gym.gymName.charAt(0)}
-                                </div>
-                                <div>
-                                    <h3 className="text-sm font-bold text-gray-900">{gym.gymName}</h3>
-                                    <p className="text-sm text-gray-500">{gym.branchName}</p>
-                                </div>
-                            </div>
-                            <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${gym.status === 'Active' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
-                                }`}>
-                                {gym.status}
-                            </span>
-                        </div>
-
-                        <div className="space-y-2 pt-2 border-t border-gray-100">
-                            <div className="flex items-center text-sm text-gray-600">
-                                <Phone className="w-4 h-4 mr-2 text-gray-400" />
-                                {gym.phone}
-                            </div>
-                            <div className="flex items-center text-sm text-gray-600">
-                                <MapPin className="w-4 h-4 mr-2 text-gray-400" />
-                                <span className="truncate">{gym.location}</span>
-                            </div>
-                        </div>
-
-                        <div className="flex gap-2 pt-2">
-                            <button
-                                onClick={() => handleView(gym)}
-                                className="flex-1 inline-flex justify-center items-center px-4 py-2 bg-gray-50 text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-100 border border-gray-200"
-                            >
-                                <Eye className="w-4 h-4 mr-2" /> View
-                            </button>
-                            <button
-                                onClick={() => handleToggleStatus(gym.id)}
-                                className={`flex-1 inline-flex justify-center items-center px-4 py-2 border text-sm font-medium rounded-lg ${gym.status === 'Active' ? 'bg-white text-orange-600 border-orange-200 hover:bg-orange-50' : 'bg-white text-green-600 border-green-200 hover:bg-green-50'}`}
-                            >
-                                <Ban className="w-4 h-4 mr-2" /> {gym.status === 'Active' ? 'Suspend' : 'Activate'}
-                            </button>
-                            <button
-                                onClick={() => handleDelete(gym.id)}
-                                className="inline-flex justify-center items-center px-3 py-2 bg-white text-red-600 text-sm font-medium rounded-lg hover:bg-red-50 border border-red-200"
-                            >
-                                <Trash2 className="w-4 h-4" />
-                            </button>
-                        </div>
-                    </div>
-                ))}
-                {filteredGyms.length === 0 && (
-                    <div className="text-center py-12 bg-white rounded-xl border border-dashed border-gray-300">
-                        <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-gray-100 mb-4">
-                            <Search className="h-6 w-6 text-gray-400" />
-                        </div>
-                        <h3 className="text-sm font-medium text-gray-900">No gyms found</h3>
-                        <p className="mt-1 text-sm text-gray-500">Try adjusting your search or filters.</p>
-                    </div>
-                )}
             </div>
 
             {/* Gym Details Modal */}

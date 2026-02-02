@@ -1,14 +1,19 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { AlertTriangle, Clock, ShieldAlert, CheckSquare } from 'lucide-react';
 import '../../styles/GlobalDesign.css';
 
 const BlockedEntryAlerts = () => {
     // Mock Data
-    const alerts = [
+    const [alerts, setAlerts] = useState([
         { id: 1, name: 'Amit Verma', reason: 'Expired', time: '10:15 AM', status: 'Blocked' },
         { id: 2, name: 'Rahul (Guest)', reason: 'Blocked', time: '09:45 AM', status: 'Blocked' },
         { id: 3, name: 'Sneha Gupta', reason: 'Unpaid', time: '08:20 AM', status: 'Blocked' },
-    ];
+    ]);
+
+    const handleMarkAsSeen = (id) => {
+        setAlerts(prev => prev.filter(alert => alert.id !== id));
+        // Could also call an API here to mark as seen in backend
+    };
 
     const getReasonBadge = (reason) => {
         switch (reason) {
@@ -32,20 +37,20 @@ const BlockedEntryAlerts = () => {
                     <h3 className="text-sm font-bold text-red-900 uppercase tracking-widest">Active Alerts</h3>
                 </div>
 
-                <div className="overflow-x-auto">
-                    <table className="w-full text-left border-collapse staffdashboard-blockedalerts-table">
-                        <thead className="bg-gray-50/30">
+                <div className="saas-table-wrapper">
+                    <table className="saas-table saas-table-responsive">
+                        <thead>
                             <tr>
-                                <th className="px-6 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest">Member Name</th>
-                                <th className="px-6 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest">Reason</th>
-                                <th className="px-6 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest">Attempt Time</th>
-                                <th className="px-6 py-4 text-right"></th>
+                                <th>Member Name</th>
+                                <th>Reason</th>
+                                <th>Attempt Time</th>
+                                <th className="text-right">Actions</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-gray-100">
                             {alerts.map((alert) => (
                                 <tr key={alert.id} className="hover:bg-red-50/30 transition-all duration-300">
-                                    <td className="px-6 py-4">
+                                    <td data-label="Member Name">
                                         <div className="flex items-center gap-3">
                                             <div className="p-2 bg-red-100 text-red-600 rounded-lg">
                                                 <AlertTriangle size={18} />
@@ -53,17 +58,19 @@ const BlockedEntryAlerts = () => {
                                             <span className="text-sm font-black text-gray-800 tracking-tight">{alert.name}</span>
                                         </div>
                                     </td>
-                                    <td className="px-6 py-4">
+                                    <td data-label="Reason">
                                         {getReasonBadge(alert.reason)}
                                     </td>
-                                    <td className="px-6 py-4">
+                                    <td data-label="Attempt Time">
                                         <div className="flex items-center gap-2 text-[11px] font-bold text-gray-500">
                                             <Clock size={14} className="text-gray-400" />
                                             {alert.time}
                                         </div>
                                     </td>
-                                    <td className="px-6 py-4 text-right">
-                                        <button className="bg-gray-500 hover:bg-gray-600 text-white px-5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 ml-auto shadow-sm active:scale-95 group">
+                                    <td data-label="Actions" className="text-right">
+                                        <button
+                                            onClick={() => handleMarkAsSeen(alert.id)}
+                                            className="bg-gray-500 hover:bg-gray-600 text-white px-5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 ml-auto shadow-sm active:scale-95 group">
                                             <CheckSquare size={14} className="group-hover:scale-110 transition-transform" />
                                             Mark as Seen
                                         </button>
