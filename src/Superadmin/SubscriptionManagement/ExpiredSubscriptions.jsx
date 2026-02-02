@@ -1,65 +1,36 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Search, Eye, RefreshCw, Trash2 } from 'lucide-react';
 import '../SubscriptionManagement/SubscriptionManagement.css';
+import { fetchSubscriptions, toggleSubscriptionStatus } from '../../api/superAdminApi';
 
 const ExpiredSubscriptions = () => {
     const [searchTerm, setSearchTerm] = useState('');
     const [statusFilter, setStatusFilter] = useState('all');
     const [currentPage, setCurrentPage] = useState(1);
+    const [subscriptionsData, setSubscriptionsData] = useState([]);
+    const [loading, setLoading] = useState(true);
 
-    // Mock data - replace with actual API call
-    const subscriptionsData = [
-        {
-            id: 'SUB-101',
-            planName: 'Premium Monthly',
-            subscriberName: 'Anita Rao',
-            gymName: 'PowerFit Gym - Downtown',
-            startDate: '2025-11-15',
-            endDate: '2025-12-15',
-            status: 'expired',
-            paymentStatus: 'overdue'
-        },
-        {
-            id: 'SUB-102',
-            planName: 'Basic Quarterly',
-            subscriberName: 'Rohan Mehta',
-            gymName: 'FitZone - Andheri',
-            startDate: '2025-10-01',
-            endDate: '2026-01-01',
-            status: 'expired',
-            paymentStatus: 'pending'
-        },
-        {
-            id: 'SUB-103',
-            planName: 'Elite Monthly',
-            subscriberName: 'Kavita Sen',
-            gymName: 'Elite Fitness - Bandra',
-            startDate: '2025-12-20',
-            endDate: '2026-01-20',
-            status: 'due',
-            paymentStatus: 'pending'
-        },
-        {
-            id: 'SUB-104',
-            planName: 'Premium Annual',
-            subscriberName: 'Sanjay Gupta',
-            gymName: 'GymNation - Pune',
-            startDate: '2025-02-01',
-            endDate: '2026-02-01',
-            status: 'due',
-            paymentStatus: 'pending'
-        },
-        {
-            id: 'SUB-105',
-            planName: 'Basic Monthly',
-            subscriberName: 'Meera Iyer',
-            gymName: 'BodyBuilders Hub - Delhi',
-            startDate: '2025-12-01',
-            endDate: '2026-01-01',
-            status: 'expired',
-            paymentStatus: 'overdue'
-        }
-    ];
+    useEffect(() => {
+        loadSubscriptions();
+    }, []);
+
+    const loadSubscriptions = async () => {
+        setLoading(true);
+        const data = await fetchSubscriptions();
+        // Map API data and filter for expired or due ones
+        const nonActiveSubs = data.filter(s => s.status.toLowerCase() !== 'active').map(s => ({
+            id: s.id,
+            planName: s.plan,
+            subscriberName: s.subscriber,
+            gymName: s.gym,
+            startDate: s.startDate,
+            endDate: s.endDate,
+            status: s.status.toLowerCase(),
+            paymentStatus: s.paymentStatus.toLowerCase()
+        }));
+        setSubscriptionsData(nonActiveSubs);
+        setLoading(false);
+    };
 
     // Filter subscriptions based on search and status
     const filteredSubscriptions = subscriptionsData.filter(subscription => {
@@ -75,18 +46,26 @@ const ExpiredSubscriptions = () => {
 
     const handleView = (subId) => {
         console.log('View subscription:', subId);
-        // Navigate to details page or open modal
     };
 
-    const handleRenew = (subId) => {
-        console.log('Renew subscription:', subId);
-        // Show renewal modal or navigate to renewal page
+    const handleRenew = async (subId) => {
+        if (window.confirm('Are you sure you want to renew this subscription?')) {
+            await toggleSubscriptionStatus(subId);
+            loadSubscriptions();
+        }
     };
 
-    const handleDelete = (subId) => {
-        console.log('Delete subscription:', subId);
-        // Show confirmation and delete subscription
+    const handleDelete = async (subId) => {
+        if (window.confirm('Are you sure you want to delete this subscription record?')) {
+            // Mock delete: just log and alert
+            console.log('Delete subscription:', subId);
+            alert('Record ' + subId + ' deleted (mock)');
+        }
     };
+
+    if (loading) {
+        return <div className="p-6 text-center">Loading subscriptions...</div>;
+    }
 
     return (
         <div className="expiredsub-container">

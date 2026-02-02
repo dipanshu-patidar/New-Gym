@@ -1,14 +1,32 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Save } from 'lucide-react';
+import { fetchGlobalSettings, updateGlobalSettings } from '../../api/superAdminApi';
 import './TailwindFallback.css';
 
 const GeneralSettings = () => {
     const [formData, setFormData] = useState({
-        orgName: 'New Gym',
-        address: '123 Fitness Ave, Mumbai, Maharashtra 400001',
-        email: 'admin@newgym.com',
-        phone: '+91 98765 43210'
+        orgName: '',
+        address: '',
+        email: '',
+        phone: ''
     });
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        loadSettings();
+    }, []);
+
+    const loadSettings = async () => {
+        setLoading(true);
+        const data = await fetchGlobalSettings();
+        setFormData({
+            orgName: data.siteName,
+            address: data.contactAddress,
+            email: data.supportEmail,
+            phone: data.contactPhone
+        });
+        setLoading(false);
+    };
 
     const handleChange = (e) => {
         const { name, value } = e.target;
@@ -18,10 +36,24 @@ const GeneralSettings = () => {
         }));
     };
 
-    const handleSave = () => {
-        console.log('Saving general settings:', formData);
-        // Save logic here
+    const handleSave = async () => {
+        try {
+            await updateGlobalSettings({
+                siteName: formData.orgName,
+                contactAddress: formData.address,
+                supportEmail: formData.email,
+                contactPhone: formData.phone
+            });
+            alert('Settings updated successfully!');
+        } catch (error) {
+            console.error('Error saving settings:', error);
+            alert('Failed to save settings');
+        }
     };
+
+    if (loading) {
+        return <div className="p-6 text-center">Loading settings...</div>;
+    }
 
     return (
         <div className="saas-container">

@@ -1,22 +1,31 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Search, Calendar, Filter, Download } from 'lucide-react';
+import { fetchActivityLogs } from '../../api/superAdminApi';
 import './TailwindFallback.css';
 
 const ActivityLogs = () => {
+    const [logs, setLogs] = useState([]);
+    const [loading, setLoading] = useState(true);
     const [filter, setFilter] = useState({
         user: '',
         module: '',
         date: ''
     });
 
-    // Mock Data
-    const logs = [
-        { id: 1, user: 'Admin User', action: 'Updated Settings', module: 'General Settings', date: '2024-03-15 10:30 AM', ip: '192.168.1.1' },
-        { id: 2, user: 'John Doe', action: 'Added Member', module: 'Member Management', date: '2024-03-15 09:15 AM', ip: '192.168.1.25' },
-        { id: 3, user: 'Jane Smith', action: 'Deleted Invoice', module: 'Payments', date: '2024-03-14 04:45 PM', ip: '192.168.1.4' },
-        { id: 4, user: 'Admin User', action: 'Login', module: 'Auth', date: '2024-03-14 09:00 AM', ip: '192.168.1.1' },
-        { id: 5, user: 'Manager Bob', action: 'Updated Hardware', module: 'Hardware Settings', date: '2024-03-13 02:20 PM', ip: '192.168.1.10' },
-    ];
+    useEffect(() => {
+        loadLogs();
+    }, []);
+
+    const loadLogs = async () => {
+        setLoading(true);
+        const data = await fetchActivityLogs();
+        setLogs(data);
+        setLoading(false);
+    };
+
+    if (loading) {
+        return <div className="p-6 text-center">Loading activity logs...</div>;
+    }
 
     return (
         <div className="saas-container">

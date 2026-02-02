@@ -1,19 +1,30 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Search, AlertTriangle, AlertCircle, FileText, Download } from 'lucide-react';
+import { fetchErrorLogs, exportTable } from '../../api/superAdminApi';
 import './TailwindFallback.css';
 
 const ErrorLogs = () => {
-    // Mock Data
-    const errorLogs = [
-        { id: 1, code: 'ERR-503', message: 'Service Unavailable', module: 'Payment Gateway', severity: 'high', date: '2024-03-15 11:20 AM' },
-        { id: 2, code: 'ERR-400', message: 'Invalid Input Data', module: 'Member Form', severity: 'medium', date: '2024-03-15 10:45 AM' },
-        { id: 3, code: 'WARN-102', message: 'Slow Query Execution', module: 'Reports', severity: 'low', date: '2024-03-15 09:30 AM' },
-        { id: 4, code: 'ERR-500', message: 'Internal Server Error', module: 'Auth Service', severity: 'high', date: '2024-03-14 02:15 PM' },
-        { id: 5, code: 'WARN-201', message: 'Deprecated API Usage', module: 'Integrations', severity: 'low', date: '2024-03-14 01:00 PM' },
-    ];
+    const [errorLogs, setErrorLogs] = useState([]);
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        loadLogs();
+    }, []);
+
+    const loadLogs = async () => {
+        setLoading(true);
+        const data = await fetchErrorLogs();
+        setErrorLogs(data);
+        setLoading(false);
+    };
+
+    const handleExport = () => {
+        exportTable('Error Logs');
+    };
 
     const getSeverityBadge = (severity) => {
-        switch (severity) {
+        const lowerSeverity = severity.toLowerCase();
+        switch (lowerSeverity) {
             case 'high':
                 return <span className="saas-badge badge-red"><span className="badge-dot"></span>High</span>;
             case 'medium':
@@ -24,6 +35,10 @@ const ErrorLogs = () => {
                 return <span className="saas-badge badge-gray">{severity}</span>;
         }
     };
+
+    if (loading) {
+        return <div className="p-6 text-center">Loading error logs...</div>;
+    }
 
     return (
         <div className="saas-container">

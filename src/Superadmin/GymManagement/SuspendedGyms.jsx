@@ -1,39 +1,38 @@
-import React, { useState } from 'react';
-import { Search, Eye, RotateCcw, Ban, AlertCircle } from 'lucide-react';
-
+import React, { useState, useEffect } from 'react';
+import { Search, RotateCcw, Ban, AlertCircle } from 'lucide-react';
+import { fetchAllGyms, toggleGymStatus } from '../../api/superAdminApi';
 
 const SuspendedGyms = () => {
     const [searchTerm, setSearchTerm] = useState('');
+    const [gyms, setGyms] = useState([]);
+    const [loading, setLoading] = useState(true);
 
+    useEffect(() => {
+        loadSuspendedGyms();
+    }, []);
 
-    // Mock Data - Only Suspended
-    const suspendedGyms = [
-        {
-            id: 3,
-            gymName: 'Flex Gym',
-            branchName: 'North Station',
-            owner: 'Mike Tyson',
-            suspendedDate: '2025-10-15',
-            reason: 'Payment Default',
-            location: '789 Oak Ave, Chicago, IL',
-            status: 'Suspended',
-        },
-        {
-            id: 5,
-            gymName: 'Powerhouse',
-            branchName: 'East Wing',
-            owner: 'Dwayne Johnson',
-            suspendedDate: '2025-11-01',
-            reason: 'Violation of Terms',
-            location: '555 Rock Rd, Miami, FL',
-            status: 'Suspended',
-        },
-    ];
+    const loadSuspendedGyms = async () => {
+        setLoading(true);
+        const allGyms = await fetchAllGyms();
+        setGyms(allGyms.filter(g => g.status === 'Suspended'));
+        setLoading(false);
+    };
 
-    const filteredGyms = suspendedGyms.filter(gym =>
+    const handleReactivate = async (id) => {
+        if (window.confirm('Are you sure you want to reactivate this gym?')) {
+            await toggleGymStatus(id);
+            loadSuspendedGyms();
+        }
+    };
+
+    const filteredGyms = gyms.filter(gym =>
         gym.gymName.toLowerCase().includes(searchTerm.toLowerCase()) ||
         gym.branchName.toLowerCase().includes(searchTerm.toLowerCase())
     );
+
+    if (loading) {
+        return <div className="p-6 text-center">Loading suspended gyms...</div>;
+    }
 
     return (
         <div className="p-6 max-w-7xl mx-auto space-y-6">
@@ -82,7 +81,7 @@ const SuspendedGyms = () => {
                         <thead className="bg-gray-50">
                             <tr>
                                 <th scope="col" className="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Gym Detail</th>
-                                <th scope="col" className="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Suspension Info</th>
+                                <th scope="col" className="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Contact Info</th>
                                 <th scope="col" className="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Owner</th>
                                 <th scope="col" className="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Status</th>
                                 <th scope="col" className="px-6 py-4 text-right text-xs font-semibold text-gray-500 uppercase tracking-wider">Actions</th>
@@ -103,8 +102,7 @@ const SuspendedGyms = () => {
                                         </div>
                                     </td>
                                     <td className="px-6 py-4 whitespace-nowrap">
-                                        <div className="text-sm font-medium text-gray-900">Since: {gym.suspendedDate}</div>
-                                        <div className="text-sm text-red-500 bg-red-50 inline-block px-2 py-0.5 rounded-full text-xs mt-1 border border-red-100">{gym.reason}</div>
+                                        <div className="text-sm text-gray-900">{gym.phone}</div>
                                     </td>
                                     <td className="px-6 py-4 whitespace-nowrap">
                                         <div className="text-sm text-gray-700">{gym.owner}</div>
@@ -115,7 +113,10 @@ const SuspendedGyms = () => {
                                         </span>
                                     </td>
                                     <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                                        <button className="text-green-600 hover:text-green-900 bg-green-50 hover:bg-green-100 px-3 py-1.5 rounded-lg transition-colors inline-flex items-center gap-1">
+                                        <button
+                                            onClick={() => handleReactivate(gym.id)}
+                                            className="text-green-600 hover:text-green-900 bg-green-50 hover:bg-green-100 px-3 py-1.5 rounded-lg transition-colors inline-flex items-center gap-1"
+                                        >
                                             <RotateCcw className="w-4 h-4" />
                                             Reactivate
                                         </button>
@@ -148,17 +149,20 @@ const SuspendedGyms = () => {
 
                         <div className="space-y-2 pt-2 border-t border-gray-100">
                             <div className="flex justify-between items-center text-sm">
-                                <span className="text-gray-500">Reason:</span>
-                                <span className="font-medium text-red-600">{gym.reason}</span>
+                                <span className="text-gray-500">Phone:</span>
+                                <span className="text-gray-900">{gym.phone}</span>
                             </div>
                             <div className="flex justify-between items-center text-sm">
-                                <span className="text-gray-500">Date:</span>
-                                <span className="text-gray-900">{gym.suspendedDate}</span>
+                                <span className="text-gray-500">Owner:</span>
+                                <span className="text-gray-900">{gym.owner}</span>
                             </div>
                         </div>
 
                         <div className="pt-2">
-                            <button className="w-full inline-flex justify-center items-center px-4 py-2 bg-green-600 text-white text-sm font-medium rounded-lg hover:bg-green-700 shadow-sm">
+                            <button
+                                onClick={() => handleReactivate(gym.id)}
+                                className="w-full inline-flex justify-center items-center px-4 py-2 bg-green-600 text-white text-sm font-medium rounded-lg hover:bg-green-700 shadow-sm"
+                            >
                                 <RotateCcw className="w-4 h-4 mr-2" /> Reactivate Gym
                             </button>
                         </div>

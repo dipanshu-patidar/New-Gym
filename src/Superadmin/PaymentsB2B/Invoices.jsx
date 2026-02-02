@@ -1,71 +1,50 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Search, Eye, Download, Filter } from 'lucide-react';
-
+import { fetchInvoices } from '../../api/superAdminApi';
 
 const Invoices = () => {
     const [searchTerm, setSearchTerm] = useState('');
     const [statusFilter, setStatusFilter] = useState('all');
+    const [invoicesData, setInvoicesData] = useState([]);
+    const [loading, setLoading] = useState(true);
 
-    // Mock data
-    const invoicesData = [
-        {
-            invoiceNo: 'INV-2026-001',
-            gymName: 'PowerFit Gym - Downtown',
-            amount: '₹25,000',
-            status: 'paid',
-            date: '2026-01-15'
-        },
-        {
-            invoiceNo: 'INV-2026-002',
-            gymName: 'FitZone - Andheri',
-            amount: '₹18,500',
-            status: 'pending',
-            date: '2026-01-20'
-        },
-        {
-            invoiceNo: 'INV-2026-003',
-            gymName: 'Elite Fitness - Bandra',
-            amount: '₹32,000',
-            status: 'overdue',
-            date: '2026-01-10'
-        },
-        {
-            invoiceNo: 'INV-2026-004',
-            gymName: 'GymNation - Pune',
-            amount: '₹15,750',
-            status: 'paid',
-            date: '2026-01-25'
-        },
-        {
-            invoiceNo: 'INV-2026-005',
-            gymName: 'BodyBuilders Hub - Delhi',
-            amount: '₹28,900',
-            status: 'pending',
-            date: '2026-01-22'
-        }
-    ];
+    useEffect(() => {
+        loadInvoices();
+    }, []);
+
+    const loadInvoices = async () => {
+        setLoading(true);
+        const data = await fetchInvoices();
+        setInvoicesData(data);
+        setLoading(false);
+    };
 
     // Filter invoices
     const filteredInvoices = invoicesData.filter(invoice => {
         const matchesSearch =
             invoice.invoiceNo.toLowerCase().includes(searchTerm.toLowerCase()) ||
             invoice.gymName.toLowerCase().includes(searchTerm.toLowerCase());
-        const matchesStatus = statusFilter === 'all' || invoice.status === statusFilter;
+        const matchesStatus = statusFilter === 'all' || invoice.status.toLowerCase() === statusFilter.toLowerCase();
         return matchesSearch && matchesStatus;
     });
 
     const getStatusBadge = (status) => {
+        const lowerStatus = status.toLowerCase();
         const statusClasses = {
             paid: 'bg-green-100 text-green-700',
             pending: 'bg-yellow-100 text-yellow-700',
             overdue: 'bg-red-100 text-red-700'
         };
         return (
-            <span className={`px-3 py-1 rounded-full text-xs font-semibold ${statusClasses[status]}`}>
+            <span className={`px-3 py-1 rounded-full text-xs font-semibold ${statusClasses[lowerStatus] || 'bg-gray-100 text-gray-700'}`}>
                 {status.charAt(0).toUpperCase() + status.slice(1)}
             </span>
         );
     };
+
+    if (loading) {
+        return <div className="p-6 text-center">Loading invoices...</div>;
+    }
 
     return (
         <div className="superadmindashboard-invoices-container p-6">

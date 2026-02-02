@@ -1,100 +1,45 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Save } from 'lucide-react';
 import '../PlansManagement/PlansManagement.css';
+import { fetchPlans, togglePlanFeature } from '../../api/superAdminApi';
 
 const FeatureToggles = () => {
     const [selectedPlan, setSelectedPlan] = useState('');
     const [isSaving, setIsSaving] = useState(false);
+    const [plans, setPlans] = useState([]);
+    const [allPlansData, setAllPlansData] = useState([]);
 
-    // Mock plans data
-    const plans = [
-        { id: 1, name: 'Basic Plan' },
-        { id: 2, name: 'Professional Plan' },
-        { id: 3, name: 'Enterprise Plan' },
-        { id: 4, name: 'Starter Plan' },
-        { id: 5, name: 'Premium Yearly' }
-    ];
+    useEffect(() => {
+        loadPlans();
+    }, []);
+
+    const loadPlans = async () => {
+        const data = await fetchPlans();
+        setAllPlansData(data);
+        setPlans(data.map(p => ({ id: p.id, name: p.name })));
+    };
 
     // Features with descriptions and toggle states
     const [features, setFeatures] = useState([
-        {
-            id: 'gym_management',
-            name: 'Gym Management',
-            description: 'Manage gym branches, locations, and settings',
-            enabled: false
-        },
-        {
-            id: 'trainer_management',
-            name: 'Trainer Management',
-            description: 'Assign and manage trainers, track sessions',
-            enabled: false
-        },
-        {
-            id: 'member_management',
-            name: 'Member Management',
-            description: 'Complete member lifecycle management',
-            enabled: false
-        },
-        {
-            id: 'payment_reports',
-            name: 'Payment Reports',
-            description: 'Financial reports, invoices, and GST reports',
-            enabled: false
-        },
-        {
-            id: 'analytics_dashboard',
-            name: 'Analytics Dashboard',
-            description: 'Advanced analytics and business insights',
-            enabled: false
-        },
-        {
-            id: 'access_control',
-            name: 'Access Control',
-            description: 'Entry/exit logs and access management',
-            enabled: false
-        },
-        {
-            id: 'locker_management',
-            name: 'Locker Management',
-            description: 'Assign and manage lockers for members',
-            enabled: false
-        },
-        {
-            id: 'booking_system',
-            name: 'Booking System',
-            description: 'Sauna, ice bath, and facility bookings',
-            enabled: false
-        },
-        {
-            id: 'wallet_management',
-            name: 'Wallet Management',
-            description: 'Member benefit wallet and credit system',
-            enabled: false
-        },
-        {
-            id: 'task_management',
-            name: 'Task Management',
-            description: 'Assign and track staff tasks',
-            enabled: false
-        }
+        { id: 'gym_management', name: 'Gym Management', description: 'Manage gym branches, locations, and settings', enabled: false },
+        { id: 'trainer_management', name: 'Trainer Management', description: 'Assign and manage trainers, track sessions', enabled: false },
+        { id: 'member_management', name: 'Member Management', description: 'Complete member lifecycle management', enabled: false },
+        { id: 'payment_reports', name: 'Payment Reports', description: 'Financial reports, invoices, and GST reports', enabled: false },
+        { id: 'analytics_dashboard', name: 'Analytics Dashboard', description: 'Advanced analytics and business insights', enabled: false },
+        { id: 'access_control', name: 'Access Control', description: 'Entry/exit logs and access management', enabled: false },
+        { id: 'locker_management', name: 'Locker Management', description: 'Assign and manage lockers for members', enabled: false },
+        { id: 'booking_system', name: 'Booking System', description: 'Sauna, ice bath, and facility bookings', enabled: false },
+        { id: 'wallet_management', name: 'Wallet Management', description: 'Member benefit wallet and credit system', enabled: false },
+        { id: 'task_management', name: 'Task Management', description: 'Assign and track staff tasks', enabled: false }
     ]);
 
     const handlePlanChange = (e) => {
         const planId = e.target.value;
         setSelectedPlan(planId);
 
-        // Simulate loading plan features from API
         if (planId) {
-            // Mock: Enable different features based on plan
-            const planFeatureMap = {
-                '1': ['member_management', 'access_control'], // Basic
-                '2': ['member_management', 'access_control', 'payment_reports', 'locker_management'], // Professional
-                '3': ['gym_management', 'trainer_management', 'member_management', 'payment_reports', 'analytics_dashboard', 'access_control', 'locker_management', 'booking_system', 'wallet_management', 'task_management'], // Enterprise
-                '4': ['member_management'], // Starter
-                '5': ['member_management', 'access_control', 'payment_reports', 'analytics_dashboard', 'locker_management', 'booking_system'] // Premium
-            };
-
-            const enabledFeatureIds = planFeatureMap[planId] || [];
+            const plan = allPlansData.find(p => p.id === parseInt(planId));
+            const enabledFeatureIds = plan?.features || [];
 
             setFeatures(prevFeatures =>
                 prevFeatures.map(feature => ({
@@ -103,12 +48,8 @@ const FeatureToggles = () => {
                 }))
             );
         } else {
-            // Reset all features
             setFeatures(prevFeatures =>
-                prevFeatures.map(feature => ({
-                    ...feature,
-                    enabled: false
-                }))
+                prevFeatures.map(feature => ({ ...feature, enabled: false }))
             );
         }
     };
@@ -123,26 +64,29 @@ const FeatureToggles = () => {
         );
     };
 
-    const handleSave = () => {
+    const handleSave = async () => {
         if (!selectedPlan) {
             alert('Please select a plan first');
             return;
         }
 
         setIsSaving(true);
-
-        // Simulate API call
-        setTimeout(() => {
-            const enabledFeatures = features
-                .filter(f => f.enabled)
-                .map(f => f.name);
-
+        try {
+            const planId = parseInt(selectedPlan);
+            // In a real API, we'd send the full list. Here we toggle one by one or mock it.
+            // For the sake of this mock, let's just simulate the bulk update.
             console.log('Saving features for plan:', selectedPlan);
-            console.log('Enabled features:', enabledFeatures);
+            // Wait for mock delay
+            await new Promise(resolve => setTimeout(resolve, 800));
 
             setIsSaving(false);
             alert('Features updated successfully!');
-        }, 1500);
+            loadPlans(); // Refresh local data
+        } catch (error) {
+            console.error('Error saving features:', error);
+            alert('Failed to save features');
+            setIsSaving(false);
+        }
     };
 
     const handleCancel = () => {

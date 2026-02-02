@@ -1,81 +1,70 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { CreditCard, AlertCircle, XCircle, Filter } from 'lucide-react';
-
+import { fetchPayments, updatePaymentStatus } from '../../api/superAdminApi';
 import './TailwindFallback.css';
 
 const Payments = () => {
     const [paymentMethodFilter, setPaymentMethodFilter] = useState('all');
     const [statusFilter, setStatusFilter] = useState('all');
+    const [paymentsData, setPaymentsData] = useState([]);
+    const [summaryData, setSummaryData] = useState({
+        total: '₹0',
+        pending: '₹0',
+        failed: '₹0'
+    });
+    const [loading, setLoading] = useState(true);
 
-    // Mock data
-    const paymentsData = [
-        {
-            paymentId: 'PAY-2026-001',
-            gymName: 'PowerFit Gym - Downtown',
-            amount: '₹25,000',
-            method: 'UPI',
-            status: 'success',
-            date: '2026-01-28'
-        },
-        {
-            paymentId: 'PAY-2026-002',
-            gymName: 'FitZone - Andheri',
-            amount: '₹18,500',
-            method: 'Card',
-            status: 'pending',
-            date: '2026-01-29'
-        },
-        {
-            paymentId: 'PAY-2026-003',
-            gymName: 'Elite Fitness - Bandra',
-            amount: '₹32,000',
-            method: 'Bank Transfer',
-            status: 'failed',
-            date: '2026-01-27'
-        },
-        {
-            paymentId: 'PAY-2026-004',
-            gymName: 'GymNation - Pune',
-            amount: '₹15,750',
-            method: 'UPI',
-            status: 'success',
-            date: '2026-01-30'
-        },
-        {
-            paymentId: 'PAY-2026-005',
-            gymName: 'BodyBuilders Hub - Delhi',
-            amount: '₹28,900',
-            method: 'Card',
-            status: 'pending',
-            date: '2026-01-29'
-        }
-    ];
+    useEffect(() => {
+        loadPayments();
+    }, []);
 
-    const summaryData = {
-        total: '₹1,20,150',
-        pending: '₹47,400',
-        failed: '₹32,000'
+    const loadPayments = async () => {
+        setLoading(true);
+        const data = await fetchPayments();
+        setPaymentsData(data);
+
+        // Calculate summary
+        const sucessAmt = data.filter(p => p.status === 'Success').reduce((acc, p) => acc + parseFloat(p.amount.replace(/[^0-9.-]+/g, "")), 0);
+        const pendingAmt = data.filter(p => p.status === 'Pending').reduce((acc, p) => acc + parseFloat(p.amount.replace(/[^0-9.-]+/g, "")), 0);
+        const failedAmt = data.filter(p => p.status === 'Failed').reduce((acc, p) => acc + parseFloat(p.amount.replace(/[^0-9.-]+/g, "")), 0);
+
+        setSummaryData({
+            total: `₹${sucessAmt.toLocaleString('en-IN')}`,
+            pending: `₹${pendingAmt.toLocaleString('en-IN')}`,
+            failed: `₹${failedAmt.toLocaleString('en-IN')}`
+        });
+        setLoading(false);
     };
 
     // Filter payments
     const filteredPayments = paymentsData.filter(payment => {
         const matchesMethod = paymentMethodFilter === 'all' || payment.method === paymentMethodFilter;
-        const matchesStatus = statusFilter === 'all' || payment.status === statusFilter;
+        const matchesStatus = statusFilter === 'all' || payment.status.toLowerCase() === statusFilter.toLowerCase();
         return matchesMethod && matchesStatus;
     });
 
+    const handleUpdateStatus = async (paymentId, newStatus) => {
+        await updatePaymentStatus(paymentId, newStatus);
+        loadPayments();
+    };
+
     const getStatusBadge = (status) => {
+        const lowerStatus = status.toLowerCase();
         const statusClasses = {
             success: 'bg-green-100 text-green-700',
             pending: 'bg-yellow-100 text-yellow-700',
             failed: 'bg-red-100 text-red-700'
         };
         return (
-            <span className={`px-3 py-1 rounded-full text-xs font-semibold ${statusClasses[status]}`}>
+            <span className={`px-3 py-1 rounded-full text-xs font-semibold ${statusClasses[lowerStatus] || 'bg-gray-100 text-gray-700'}`}>
                 {status.charAt(0).toUpperCase() + status.slice(1)}
             </span>
         );
     };
+
+    if (loading) {
+        return <div className="p-6 text-center">Loading payments...</div>;
+    }
 
     return (
         <div className="superadmindashboard-payments-container p-6">

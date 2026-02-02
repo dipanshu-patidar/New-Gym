@@ -1,56 +1,35 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Plus, Search, Edit, Trash2, Settings } from 'lucide-react';
 import '../PlansManagement/PlansManagement.css';
+import { fetchPlans, deletePlan } from '../../api/superAdminApi';
 
 const PlansList = () => {
     const navigate = useNavigate();
     const [searchTerm, setSearchTerm] = useState('');
     const [statusFilter, setStatusFilter] = useState('all');
+    const [plansData, setPlansData] = useState([]);
+    const [loading, setLoading] = useState(true);
 
-    // Mock data - replace with actual API call
-    const plansData = [
-        {
-            id: 1,
-            planName: 'Basic Plan',
-            price: 999,
-            billingCycle: 'Monthly',
-            activeUsers: 45,
-            status: 'active'
-        },
-        {
-            id: 2,
-            planName: 'Professional Plan',
-            price: 1999,
-            billingCycle: 'Monthly',
-            activeUsers: 128,
-            status: 'active'
-        },
-        {
-            id: 3,
-            planName: 'Enterprise Plan',
-            price: 4999,
-            billingCycle: 'Monthly',
-            activeUsers: 67,
-            status: 'active'
-        },
-        {
-            id: 4,
-            planName: 'Starter Plan',
-            price: 499,
-            billingCycle: 'Monthly',
-            activeUsers: 12,
-            status: 'inactive'
-        },
-        {
-            id: 5,
-            planName: 'Premium Yearly',
-            price: 19999,
-            billingCycle: 'Yearly',
-            activeUsers: 89,
-            status: 'active'
-        }
-    ];
+    useEffect(() => {
+        loadPlans();
+    }, []);
+
+    const loadPlans = async () => {
+        setLoading(true);
+        const data = await fetchPlans();
+        // Map API data to component field names
+        const mappedData = data.map(p => ({
+            id: p.id,
+            planName: p.name,
+            price: parseFloat(p.price),
+            billingCycle: p.period,
+            activeUsers: Math.floor(Math.random() * 100), // Random for mock
+            status: p.status.toLowerCase()
+        }));
+        setPlansData(mappedData);
+        setLoading(false);
+    };
 
     // Filter plans based on search and status
     const filteredPlans = plansData.filter(plan => {
@@ -60,23 +39,27 @@ const PlansList = () => {
     });
 
     const handleEdit = (planId) => {
-        console.log('Edit plan:', planId);
-        // Navigate to edit page
+        navigate(`/plans/create?edit=${planId}`);
     };
 
-    const handleDelete = (planId) => {
-        console.log('Delete plan:', planId);
-        // Show confirmation and delete
+    const handleDelete = async (planId) => {
+        if (window.confirm('Are you sure you want to delete this plan?')) {
+            await deletePlan(planId);
+            loadPlans();
+        }
     };
 
     const handleViewFeatures = (planId) => {
-        console.log('View features for plan:', planId);
         navigate(`/plans/features?planId=${planId}`);
     };
 
     const formatPrice = (price) => {
         return `₹${price.toLocaleString('en-IN')}`;
     };
+
+    if (loading) {
+        return <div className="p-6 text-center">Loading plans...</div>;
+    }
 
     return (
         <div className="planslist-container">

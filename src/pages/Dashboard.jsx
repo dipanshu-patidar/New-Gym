@@ -1,7 +1,56 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Users, DollarSign, Activity, TrendingUp } from 'lucide-react';
+import { fetchDashboardCards } from '../api/superAdminApi';
 
 const Dashboard = () => {
+    const [stats, setStats] = useState([]);
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        loadDashboardStats();
+    }, []);
+
+    const loadDashboardStats = async () => {
+        setLoading(true);
+        const data = await fetchDashboardCards();
+        setStats(data);
+        setLoading(false);
+    };
+
+    const getIcon = (title) => {
+        switch (title) {
+            case 'Total Gyms': return Users;
+            case 'Total Revenue': return DollarSign;
+            case 'Active Subscriptions': return Activity;
+            case 'Growth Rate': return TrendingUp;
+            default: return Activity;
+        }
+    };
+
+    const getColor = (title) => {
+        switch (title) {
+            case 'Total Gyms': return '#8e68e5';
+            case 'Total Revenue': return '#28c76f';
+            case 'Active Subscriptions': return '#00cfe8';
+            case 'Growth Rate': return '#ff9f43';
+            default: return '#8e68e5';
+        }
+    };
+
+    const getBgColor = (title) => {
+        switch (title) {
+            case 'Total Gyms': return 'rgba(142, 104, 229, 0.1)';
+            case 'Total Revenue': return 'rgba(40, 199, 111, 0.1)';
+            case 'Active Subscriptions': return 'rgba(0, 207, 232, 0.1)';
+            case 'Growth Rate': return 'rgba(255, 159, 67, 0.1)';
+            default: return 'rgba(142, 104, 229, 0.1)';
+        }
+    };
+
+    if (loading) {
+        return <div className="p-6 text-center">Loading dashboard stats...</div>;
+    }
+
     return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
             {/* Header */}
@@ -16,42 +65,21 @@ const Dashboard = () => {
                 gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
                 gap: '1.5rem'
             }}>
-                <StatCard
-                    title="Total Members"
-                    value="1,240"
-                    trend="+12%"
-                    icon={Users}
-                    color="#8e68e5"
-                    bgColor="rgba(142, 104, 229, 0.1)"
-                />
-                <StatCard
-                    title="Revenue (Monthly)"
-                    value="$42,500"
-                    trend="+5.2%"
-                    icon={DollarSign}
-                    color="#28c76f"
-                    bgColor="rgba(40, 199, 111, 0.1)"
-                />
-                <StatCard
-                    title="Active Sessions"
-                    value="85"
-                    trend="+18%"
-                    icon={Activity}
-                    color="#00cfe8"
-                    bgColor="rgba(0, 207, 232, 0.1)"
-                />
-                <StatCard
-                    title="Growth"
-                    value="24.5%"
-                    trend="+2%"
-                    icon={TrendingUp}
-                    color="#ff9f43"
-                    bgColor="rgba(255, 159, 67, 0.1)"
-                />
+                {stats.map((stat, index) => (
+                    <StatCard
+                        key={index}
+                        title={stat.title}
+                        value={stat.value}
+                        trend={stat.trend}
+                        icon={getIcon(stat.title)}
+                        color={getColor(stat.title)}
+                        bgColor={getBgColor(stat.title)}
+                    />
+                ))}
             </div>
 
             {/* Charts Section Placeholder */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repat(1, 1fr)', gap: '1.5rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(1, 1fr)', gap: '1.5rem' }}>
                 <div style={{
                     backgroundColor: 'var(--bg-surface)',
                     padding: '1.5rem',

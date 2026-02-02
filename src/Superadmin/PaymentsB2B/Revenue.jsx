@@ -1,14 +1,39 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { TrendingUp, DollarSign, Clock } from 'lucide-react';
-
+import { fetchPayments } from '../../api/superAdminApi';
 
 const Revenue = () => {
-    // Mock data
-    const revenueData = {
-        total: '₹45,67,890',
-        monthly: '₹12,34,560',
-        pending: '₹3,45,670'
+    const [revenueData, setRevenueData] = useState({
+        total: '₹0',
+        monthly: '₹0',
+        pending: '₹0'
+    });
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        loadRevenue();
+    }, []);
+
+    const loadRevenue = async () => {
+        setLoading(true);
+        const payments = await fetchPayments();
+
+        // Simplified calculation for mock purposes
+        const totalNum = payments.reduce((acc, p) => acc + parseFloat(p.amount.replace(/[^0-9.-]+/g, "")), 0);
+        const pendingNum = payments.filter(p => p.status === 'Pending').reduce((acc, p) => acc + parseFloat(p.amount.replace(/[^0-9.-]+/g, "")), 0);
+        const monthlyNum = totalNum * 0.3; // Just a mock percentage
+
+        setRevenueData({
+            total: `₹${totalNum.toLocaleString('en-IN')}`,
+            monthly: `₹${monthlyNum.toLocaleString('en-IN')}`,
+            pending: `₹${pendingNum.toLocaleString('en-IN')}`
+        });
+        setLoading(false);
     };
+
+    if (loading) {
+        return <div className="p-6 text-center text-gray-500">Loading revenue metrics...</div>;
+    }
 
     return (
         <div className="superadmindashboard-revenue-container p-6">

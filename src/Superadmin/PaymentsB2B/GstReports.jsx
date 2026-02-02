@@ -1,67 +1,49 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { FileText, Download, Clock, CheckCircle } from 'lucide-react';
-
+import { fetchGSTReports, exportTable } from '../../api/superAdminApi';
 
 const GstReports = () => {
-    // Mock data
-    const gstData = [
-        {
-            invoiceNo: 'INV-2026-001',
-            gymName: 'PowerFit Gym - Downtown',
-            amount: '₹25,000',
-            gstPercent: '18%',
-            gstAmount: '₹4,500',
-            date: '2026-01-15'
-        },
-        {
-            invoiceNo: 'INV-2026-002',
-            gymName: 'FitZone - Andheri',
-            amount: '₹18,500',
-            gstPercent: '18%',
-            gstAmount: '₹3,330',
-            date: '2026-01-20'
-        },
-        {
-            invoiceNo: 'INV-2026-003',
-            gymName: 'Elite Fitness - Bandra',
-            amount: '₹32,000',
-            gstPercent: '18%',
-            gstAmount: '₹5,760',
-            date: '2026-01-10'
-        },
-        {
-            invoiceNo: 'INV-2026-004',
-            gymName: 'GymNation - Pune',
-            amount: '₹15,750',
-            gstPercent: '18%',
-            gstAmount: '₹2,835',
-            date: '2026-01-25'
-        },
-        {
-            invoiceNo: 'INV-2026-005',
-            gymName: 'BodyBuilders Hub - Delhi',
-            amount: '₹28,900',
-            gstPercent: '18%',
-            gstAmount: '₹5,202',
-            date: '2026-01-22'
-        }
-    ];
+    const [gstData, setGstData] = useState([]);
+    const [summaryData, setSummaryData] = useState({
+        totalCollected: '₹0',
+        pending: '₹0',
+        paid: '₹0'
+    });
+    const [loading, setLoading] = useState(true);
 
-    const summaryData = {
-        totalCollected: '₹21,627',
-        pending: '₹8,532',
-        paid: '₹13,095'
+    useEffect(() => {
+        loadGstReports();
+    }, []);
+
+    const loadGstReports = async () => {
+        setLoading(true);
+        const data = await fetchGSTReports();
+        setGstData(data);
+
+        // Calculate summary
+        const totalNum = data.reduce((acc, r) => acc + parseFloat(r.gstAmount.replace(/[^0-9.-]+/g, "")), 0);
+        const pendingNum = totalNum * 0.4; // Mock
+        const paidNum = totalNum * 0.6; // Mock
+
+        setSummaryData({
+            totalCollected: `₹${totalNum.toLocaleString('en-IN')}`,
+            pending: `₹${pendingNum.toLocaleString('en-IN')}`,
+            paid: `₹${paidNum.toLocaleString('en-IN')}`
+        });
+        setLoading(false);
     };
 
     const handleExportCSV = () => {
-        console.log('Exporting to CSV...');
-        // CSV export logic here
+        exportTable('GST Reports CSV');
     };
 
     const handleExportPDF = () => {
-        console.log('Exporting to PDF...');
-        // PDF export logic here
+        exportTable('GST Reports PDF');
     };
+
+    if (loading) {
+        return <div className="p-6 text-center">Loading GST reports...</div>;
+    }
 
     return (
         <div className="superadmindashboard-gst-container p-6">

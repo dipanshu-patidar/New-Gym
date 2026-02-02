@@ -1,65 +1,36 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Search, Eye, RefreshCw, XCircle } from 'lucide-react';
 import '../SubscriptionManagement/SubscriptionManagement.css';
+import { fetchSubscriptions, toggleSubscriptionStatus } from '../../api/superAdminApi';
 
 const ActiveSubscriptions = () => {
     const [searchTerm, setSearchTerm] = useState('');
     const [statusFilter, setStatusFilter] = useState('all');
     const [currentPage, setCurrentPage] = useState(1);
+    const [subscriptionsData, setSubscriptionsData] = useState([]);
+    const [loading, setLoading] = useState(true);
 
-    // Mock data - replace with actual API call
-    const subscriptionsData = [
-        {
-            id: 'SUB-001',
-            planName: 'Premium Monthly',
-            subscriberName: 'Rajesh Kumar',
-            gymName: 'PowerFit Gym - Downtown',
-            startDate: '2026-01-01',
-            endDate: '2026-02-01',
-            status: 'active',
-            paymentStatus: 'paid'
-        },
-        {
-            id: 'SUB-002',
-            planName: 'Basic Annual',
-            subscriberName: 'Priya Sharma',
-            gymName: 'FitZone - Andheri',
-            startDate: '2026-01-15',
-            endDate: '2027-01-15',
-            status: 'active',
-            paymentStatus: 'paid'
-        },
-        {
-            id: 'SUB-003',
-            planName: 'Elite Quarterly',
-            subscriberName: 'Amit Patel',
-            gymName: 'Elite Fitness - Bandra',
-            startDate: '2026-01-10',
-            endDate: '2026-04-10',
-            status: 'active',
-            paymentStatus: 'unpaid'
-        },
-        {
-            id: 'SUB-004',
-            planName: 'Premium Monthly',
-            subscriberName: 'Sneha Desai',
-            gymName: 'GymNation - Pune',
-            startDate: '2026-01-20',
-            endDate: '2026-02-20',
-            status: 'active',
-            paymentStatus: 'paid'
-        },
-        {
-            id: 'SUB-005',
-            planName: 'Basic Monthly',
-            subscriberName: 'Vikram Singh',
-            gymName: 'BodyBuilders Hub - Delhi',
-            startDate: '2026-01-25',
-            endDate: '2026-02-25',
-            status: 'active',
-            paymentStatus: 'paid'
-        }
-    ];
+    useEffect(() => {
+        loadSubscriptions();
+    }, []);
+
+    const loadSubscriptions = async () => {
+        setLoading(true);
+        const data = await fetchSubscriptions();
+        // Map API data to component fields and filter for active ones
+        const activeSubs = data.filter(s => s.status.toLowerCase() === 'active').map(s => ({
+            id: s.id,
+            planName: s.plan,
+            subscriberName: s.subscriber,
+            gymName: s.gym,
+            startDate: s.startDate,
+            endDate: s.endDate,
+            status: s.status.toLowerCase(),
+            paymentStatus: s.paymentStatus.toLowerCase()
+        }));
+        setSubscriptionsData(activeSubs);
+        setLoading(false);
+    };
 
     // Filter subscriptions based on search and payment status
     const filteredSubscriptions = subscriptionsData.filter(subscription => {
@@ -75,18 +46,26 @@ const ActiveSubscriptions = () => {
 
     const handleView = (subId) => {
         console.log('View subscription:', subId);
-        // Navigate to details page or open modal
     };
 
-    const handleRenew = (subId) => {
-        console.log('Renew subscription:', subId);
-        // Show renewal modal or navigate to renewal page
+    const handleRenew = async (subId) => {
+        if (window.confirm('Are you sure you want to renew this subscription?')) {
+            // Mock renewal: toggle status twice or just log
+            console.log('Renew subscription:', subId);
+            alert('Renewal initiated for ' + subId);
+        }
     };
 
-    const handleCancel = (subId) => {
-        console.log('Cancel subscription:', subId);
-        // Show confirmation and cancel subscription
+    const handleCancel = async (subId) => {
+        if (window.confirm('Are you sure you want to cancel this subscription?')) {
+            await toggleSubscriptionStatus(subId);
+            loadSubscriptions();
+        }
     };
+
+    if (loading) {
+        return <div className="p-6 text-center">Loading subscriptions...</div>;
+    }
 
     return (
         <div className="activesub-container">

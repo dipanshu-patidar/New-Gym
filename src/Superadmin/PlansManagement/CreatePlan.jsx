@@ -1,10 +1,15 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { ArrowLeft, Save } from 'lucide-react';
 import '../PlansManagement/PlansManagement.css';
+import { addPlan, editPlan, fetchPlans } from '../../api/superAdminApi';
 
 const CreatePlan = () => {
     const navigate = useNavigate();
+    const location = useLocation();
+    const queryParams = new URLSearchParams(location.search);
+    const editId = queryParams.get('edit');
+
     const [formData, setFormData] = useState({
         planName: '',
         price: '',
@@ -16,6 +21,27 @@ const CreatePlan = () => {
 
     const [errors, setErrors] = useState({});
     const [isSubmitting, setIsSubmitting] = useState(false);
+
+    useEffect(() => {
+        if (editId) {
+            loadPlan(parseInt(editId));
+        }
+    }, [editId]);
+
+    const loadPlan = async (id) => {
+        const allPlans = await fetchPlans();
+        const plan = allPlans.find(p => p.id === id);
+        if (plan) {
+            setFormData({
+                planName: plan.name,
+                price: plan.price,
+                billingCycle: plan.period,
+                description: plan.description || '',
+                status: plan.status === 'Active',
+                features: plan.features || []
+            });
+        }
+    };
 
     // Available features
     const availableFeatures = [
@@ -83,7 +109,7 @@ const CreatePlan = () => {
         return Object.keys(newErrors).length === 0;
     };
 
-    const handleSubmit = (e) => {
+    const handleSubmit = async (e) => {
         e.preventDefault();
 
         if (!validateForm()) {
@@ -91,14 +117,29 @@ const CreatePlan = () => {
         }
 
         setIsSubmitting(true);
+        try {
+            const planData = {
+                name: formData.planName,
+                price: formData.price,
+                period: formData.billingCycle,
+                features: formData.features,
+                status: formData.status ? 'Active' : 'Inactive',
+                description: formData.description
+            };
 
-        // Simulate API call
-        setTimeout(() => {
-            console.log('Form submitted:', formData);
-            setIsSubmitting(false);
-            // Navigate back to plans list
+            if (editId) {
+                await editPlan(parseInt(editId), planData);
+            } else {
+                await addPlan(planData);
+            }
+
             navigate('/plans/list');
-        }, 1500);
+        } catch (error) {
+            console.error('Error saving plan:', error);
+            alert('Failed to save plan');
+        } finally {
+            setIsSubmitting(false);
+        }
     };
 
     const handleCancel = () => {

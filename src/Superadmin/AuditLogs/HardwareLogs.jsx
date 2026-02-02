@@ -1,19 +1,26 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Search, Monitor, Server, RefreshCw } from 'lucide-react';
+import { fetchHardwareLogs } from '../../api/superAdminApi';
 import './TailwindFallback.css';
 
 const HardwareLogs = () => {
-    // Mock Data
-    const hardwareLogs = [
-        { id: 1, name: 'Main Gym Access', type: 'Biometric', status: 'connected', message: 'Device synced successfully', date: '2024-03-15 10:35 AM' },
-        { id: 2, name: 'Turnstile A', type: 'Access Controller', status: 'error', message: 'Connection timeout', date: '2024-03-15 09:00 AM' },
-        { id: 3, name: 'Reception RFID', type: 'Card Reader', status: 'connected', message: 'Heartbeat received', date: '2024-03-15 08:55 AM' },
-        { id: 4, name: 'Locker Controller', type: 'IoT Hub', status: 'disconnected', message: 'Device offline', date: '2024-03-14 11:30 PM' },
-        { id: 5, name: 'Main Gym Access', type: 'Biometric', status: 'connected', message: 'User data pushed', date: '2024-03-14 06:15 PM' },
-    ];
+    const [hardwareLogs, setHardwareLogs] = useState([]);
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        loadLogs();
+    }, []);
+
+    const loadLogs = async () => {
+        setLoading(true);
+        const data = await fetchHardwareLogs();
+        setHardwareLogs(data);
+        setLoading(false);
+    };
 
     const getStatusBadge = (status) => {
-        switch (status) {
+        const lowerStatus = status.toLowerCase();
+        switch (lowerStatus) {
             case 'connected':
                 return <span className="saas-badge badge-green"><span className="badge-dot"></span>Connected</span>;
             case 'disconnected':
@@ -24,6 +31,10 @@ const HardwareLogs = () => {
                 return <span className="saas-badge badge-gray">{status}</span>;
         }
     };
+
+    if (loading) {
+        return <div className="p-6 text-center">Loading hardware logs...</div>;
+    }
 
     return (
         <div className="saas-container">

@@ -1,55 +1,48 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Search, Eye, Ban, MapPin, Phone, MoreVertical } from 'lucide-react';
+import { Plus, Search, Eye, Ban, MapPin, Phone, Trash2, Download } from 'lucide-react';
+import { fetchAllGyms, deleteGym, toggleGymStatus, exportTable } from '../../api/superAdminApi';
 
 const AllGyms = () => {
     const navigate = useNavigate();
     const [searchTerm, setSearchTerm] = useState('');
     const [filterStatus, setFilterStatus] = useState('All');
+    const [gyms, setGyms] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [selectedGym, setSelectedGym] = useState(null);
+    const [isViewModalOpen, setIsViewModalOpen] = useState(false);
 
-    // Mock Data
-    const gyms = [
-        {
-            id: 1,
-            gymName: 'FitPulse Elite',
-            branchName: 'Downtown Branch',
-            owner: 'Alex Johnson',
-            phone: '+1 234 567 890',
-            location: '123 Main St, New York, NY',
-            status: 'Active',
-            members: 1250,
-        },
-        {
-            id: 2,
-            gymName: 'Iron Paradise',
-            branchName: 'Westside Hub',
-            owner: 'Sarah Connor',
-            phone: '+1 987 654 321',
-            location: '456 Elm St, Los Angeles, CA',
-            status: 'Active',
-            members: 850,
-        },
-        {
-            id: 3,
-            gymName: 'Flex Gym',
-            branchName: 'North Station',
-            owner: 'Mike Tyson',
-            phone: '+1 555 123 456',
-            location: '789 Oak Ave, Chicago, IL',
-            status: 'Suspended',
-            members: 0,
-        },
-        {
-            id: 4,
-            gymName: 'Urban Fitness',
-            branchName: 'Metro Center',
-            owner: 'Emily Blunt',
-            phone: '+1 333 444 555',
-            location: '321 Pine Rd, Seattle, WA',
-            status: 'Active',
-            members: 2100,
-        },
-    ];
+    useEffect(() => {
+        loadGyms();
+    }, []);
+
+    const loadGyms = async () => {
+        setLoading(true);
+        const data = await fetchAllGyms();
+        setGyms(data);
+        setLoading(false);
+    };
+
+    const handleDelete = async (id) => {
+        if (window.confirm('Are you sure you want to delete this gym?')) {
+            await deleteGym(id);
+            loadGyms();
+        }
+    };
+
+    const handleToggleStatus = async (id) => {
+        await toggleGymStatus(id);
+        loadGyms();
+    };
+
+    const handleExport = () => {
+        exportTable('Gyms');
+    };
+
+    const handleView = (gym) => {
+        setSelectedGym(gym);
+        setIsViewModalOpen(true);
+    };
 
     const filteredGyms = gyms.filter((gym) => {
         const matchesSearch =
@@ -59,6 +52,10 @@ const AllGyms = () => {
         return matchesSearch && matchesStatus;
     });
 
+    if (loading) {
+        return <div className="p-6 text-center">Loading gyms...</div>;
+    }
+
     return (
         <div className="p-6 max-w-7xl mx-auto space-y-6">
             {/* Header Section */}
@@ -67,13 +64,22 @@ const AllGyms = () => {
                     <h1 className="text-2xl font-bold text-gray-900 tracking-tight">Gym Management</h1>
                     <p className="text-sm text-gray-500 mt-1">Manage all gym branches and their statuses.</p>
                 </div>
-                <button
-                    onClick={() => navigate('/gyms/add')}
-                    className="inline-flex items-center justify-center px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-lg transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
-                >
-                    <Plus className="w-4 h-4 mr-2" />
-                    Add New Gym
-                </button>
+                <div className="flex items-center gap-3">
+                    <button
+                        onClick={handleExport}
+                        className="inline-flex items-center justify-center px-4 py-2.5 bg-white border border-gray-200 text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-50 transition-colors shadow-sm"
+                    >
+                        <Download className="w-4 h-4 mr-2" />
+                        Export
+                    </button>
+                    <button
+                        onClick={() => navigate('/gyms/add')}
+                        className="inline-flex items-center justify-center px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-lg transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
+                    >
+                        <Plus className="w-4 h-4 mr-2" />
+                        Add New Gym
+                    </button>
+                </div>
             </div>
 
             {/* Filters & Search */}
@@ -158,11 +164,24 @@ const AllGyms = () => {
                                     </td>
                                     <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                                         <div className="flex items-center justify-end gap-2">
-                                            <button className="text-indigo-600 hover:text-indigo-900 bg-indigo-50 hover:bg-indigo-100 p-2 rounded-lg transition-colors">
+                                            <button
+                                                onClick={() => handleView(gym)}
+                                                className="text-indigo-600 hover:text-indigo-900 bg-indigo-50 hover:bg-indigo-100 p-2 rounded-lg transition-colors"
+                                            >
                                                 <Eye className="w-4 h-4" />
                                             </button>
-                                            <button className="text-red-600 hover:text-red-900 bg-red-50 hover:bg-red-100 p-2 rounded-lg transition-colors">
+                                            <button
+                                                onClick={() => handleToggleStatus(gym.id)}
+                                                className={`${gym.status === 'Active' ? 'text-orange-600 hover:text-orange-900 bg-orange-50 hover:bg-orange-100' : 'text-green-600 hover:text-green-900 bg-green-50 hover:bg-green-100'} p-2 rounded-lg transition-colors`}
+                                                title={gym.status === 'Active' ? 'Suspend' : 'Activate'}
+                                            >
                                                 <Ban className="w-4 h-4" />
+                                            </button>
+                                            <button
+                                                onClick={() => handleDelete(gym.id)}
+                                                className="text-red-600 hover:text-red-900 bg-red-50 hover:bg-red-100 p-2 rounded-lg transition-colors"
+                                            >
+                                                <Trash2 className="w-4 h-4" />
                                             </button>
                                         </div>
                                     </td>
@@ -204,12 +223,24 @@ const AllGyms = () => {
                             </div>
                         </div>
 
-                        <div className="flex gap-3 pt-2">
-                            <button className="flex-1 inline-flex justify-center items-center px-4 py-2 bg-gray-50 text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-100 border border-gray-200">
+                        <div className="flex gap-2 pt-2">
+                            <button
+                                onClick={() => handleView(gym)}
+                                className="flex-1 inline-flex justify-center items-center px-4 py-2 bg-gray-50 text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-100 border border-gray-200"
+                            >
                                 <Eye className="w-4 h-4 mr-2" /> View
                             </button>
-                            <button className="flex-1 inline-flex justify-center items-center px-4 py-2 bg-white text-red-600 text-sm font-medium rounded-lg hover:bg-red-50 border border-red-200">
-                                <Ban className="w-4 h-4 mr-2" /> Suspend
+                            <button
+                                onClick={() => handleToggleStatus(gym.id)}
+                                className={`flex-1 inline-flex justify-center items-center px-4 py-2 border text-sm font-medium rounded-lg ${gym.status === 'Active' ? 'bg-white text-orange-600 border-orange-200 hover:bg-orange-50' : 'bg-white text-green-600 border-green-200 hover:bg-green-50'}`}
+                            >
+                                <Ban className="w-4 h-4 mr-2" /> {gym.status === 'Active' ? 'Suspend' : 'Activate'}
+                            </button>
+                            <button
+                                onClick={() => handleDelete(gym.id)}
+                                className="inline-flex justify-center items-center px-3 py-2 bg-white text-red-600 text-sm font-medium rounded-lg hover:bg-red-50 border border-red-200"
+                            >
+                                <Trash2 className="w-4 h-4" />
                             </button>
                         </div>
                     </div>
@@ -225,6 +256,73 @@ const AllGyms = () => {
                 )}
             </div>
 
+            {/* Gym Details Modal */}
+            {isViewModalOpen && selectedGym && (
+                <div className="fixed inset-0 z-50 overflow-y-auto">
+                    <div className="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
+                        <div className="fixed inset-0 transition-opacity" onClick={() => setIsViewModalOpen(false)}>
+                            <div className="absolute inset-0 bg-gray-500 opacity-75"></div>
+                        </div>
+
+                        <span className="hidden sm:inline-block sm:align-middle sm:h-screen">&#8203;</span>
+
+                        <div className="inline-block align-bottom bg-white rounded-2xl text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full">
+                            <div className="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
+                                <div className="sm:flex sm:items-start">
+                                    <div className="mx-auto flex-shrink-0 flex items-center justify-center h-12 w-12 rounded-full bg-indigo-100 sm:mx-0 sm:h-10 sm:w-10 text-indigo-600 font-bold">
+                                        {selectedGym.gymName.charAt(0)}
+                                    </div>
+                                    <div className="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left w-full">
+                                        <h3 className="text-xl leading-6 font-bold text-gray-900" id="modal-title">
+                                            {selectedGym.gymName}
+                                        </h3>
+                                        <p className="text-sm text-gray-500 mt-1">{selectedGym.branchName}</p>
+
+                                        <div className="mt-6 space-y-4">
+                                            <div className="grid grid-cols-1 gap-4">
+                                                <div>
+                                                    <label className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Owner</label>
+                                                    <p className="text-sm font-medium text-gray-900">{selectedGym.owner}</p>
+                                                </div>
+                                                <div>
+                                                    <label className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Contact Info</label>
+                                                    <div className="flex flex-col gap-1 mt-1">
+                                                        <div className="flex items-center text-sm text-gray-600">
+                                                            <Phone className="w-4 h-4 mr-2 text-gray-400" />
+                                                            {selectedGym.phone}
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div>
+                                                    <label className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Location</label>
+                                                    <div className="flex items-start text-sm text-gray-600 mt-1">
+                                                        <MapPin className="w-4 h-4 mr-2 mt-0.5 text-gray-400 flex-shrink-0" />
+                                                        <span>{selectedGym.location}</span>
+                                                    </div>
+                                                </div>
+                                                <div className="pt-2">
+                                                    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${selectedGym.status === 'Active' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
+                                                        {selectedGym.status}
+                                                    </span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div className="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse rounded-b-2xl mt-4">
+                                <button
+                                    type="button"
+                                    onClick={() => setIsViewModalOpen(false)}
+                                    className="w-full inline-flex justify-center rounded-lg border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 sm:ml-3 sm:w-auto sm:text-sm transition-colors"
+                                >
+                                    Close
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 };
