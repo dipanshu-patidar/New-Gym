@@ -1,169 +1,101 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Lock, Mail, CheckSquare } from 'lucide-react';
 import { ROLES } from '../config/roles';
+import Input from '../components/Input';
+import Button from '../components/Button';
+import Select from '../components/Select';
 
 const Login = ({ setRole }) => {
     const navigate = useNavigate();
-    const [selectedRole, setSelectedRole] = useState(ROLES.SUPER_ADMIN);
+    const [selectedRole, setSelectedRole] = useState(ROLES.BRANCH_ADMIN);
+    const [email, setEmail] = useState('');
+    const [password, setPassword] = useState('');
 
     const handleLogin = (e) => {
         e.preventDefault();
         if (setRole) {
             setRole(selectedRole);
         }
-        // Simulate login - in real app this would call API
+        // Simulate login
         navigate('/dashboard');
     };
 
-    return (
-        <div style={{
-            width: '100vw',
-            height: '100vh',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            backgroundColor: 'var(--bg-body)',
-            position: 'relative'
-        }}>
-            {/* Background Decor (Circles) */}
-            <div style={{
-                position: 'absolute',
-                top: '-100px',
-                left: '-100px',
-                width: '400px',
-                height: '400px',
-                background: 'rgba(142, 104, 229, 0.05)',
-                borderRadius: '50%',
-                zIndex: 0
-            }}></div>
-            <div style={{
-                position: 'absolute',
-                bottom: '-50px',
-                right: '-50px',
-                width: '300px',
-                height: '300px',
-                background: 'rgba(142, 104, 229, 0.05)',
-                borderRadius: '50%',
-                zIndex: 0
-            }}></div>
+    const roleOptions = Object.values(ROLES).map(role => ({ value: role, label: role }));
 
-            <div style={{
-                width: '100%',
-                maxWidth: '450px',
-                backgroundColor: 'var(--bg-surface)',
-                borderRadius: 'var(--radius-md)',
-                boxShadow: 'var(--shadow-lg)',
-                padding: '2.5rem',
-                zIndex: 1,
-                margin: '1.5rem'
-            }}>
+    return (
+        <div className="min-h-screen w-full flex items-center justify-center bg-slate-50 dark:bg-slate-900 relative overflow-hidden">
+            {/* Background Decor */}
+            <div className="absolute top-[-100px] left-[-100px] w-96 h-96 bg-purple-500/10 rounded-full blur-3xl"></div>
+            <div className="absolute bottom-[-50px] right-[-50px] w-72 h-72 bg-blue-500/10 rounded-full blur-3xl"></div>
+
+            <div className="w-full max-w-md bg-white dark:bg-slate-800 rounded-xl shadow-xl p-8 z-10 mx-4 border border-slate-100 dark:border-slate-700">
                 {/* Header */}
-                <div style={{ marginBottom: '2rem', textAlign: 'center' }}>
-                    <div style={{
-                        display: 'inline-flex',
-                        justifyContent: 'center',
-                        alignItems: 'center',
-                        marginBottom: '1.5rem'
-                    }}>
-                        <div style={{
-                            width: '48px',
-                            height: '48px',
-                            background: 'var(--primary-color)',
-                            borderRadius: '10px',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            color: '#fff',
-                            fontSize: '1.5rem',
-                            fontWeight: 'bold',
-                            boxShadow: '0 4px 10px rgba(142, 104, 229, 0.4)'
-                        }}>N</div>
+                <div className="text-center mb-8">
+                    <div className="inline-flex justify-center items-center mb-6">
+                        <div className="w-12 h-12 bg-[#8e68e5] rounded-xl flex items-center justify-center text-white text-2xl font-bold shadow-lg shadow-purple-500/30">
+                            N
+                        </div>
                     </div>
-                    <h1 style={{
-                        fontSize: '1.5rem',
-                        fontWeight: 600,
-                        color: 'var(--text-primary)',
-                        marginBottom: '0.5rem'
-                    }}>
+                    <h1 className="text-2xl font-bold text-slate-900 dark:text-white mb-2">
                         Welcome to New Gym! 👋
                     </h1>
-                    <p style={{ color: 'var(--text-secondary)' }}>
-                        Please sign-in to your account and start the adventure
+                    <p className="text-slate-500 dark:text-slate-400">
+                        Please sign-in to your account
                     </p>
                 </div>
 
                 {/* Form */}
-                <form onSubmit={handleLogin} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+                <form onSubmit={handleLogin} className="space-y-5">
+                    
+                    <Select
+                        label="Select Role (Demo)"
+                        options={roleOptions}
+                        value={selectedRole}
+                        onChange={(val) => setSelectedRole(val)}
+                    />
 
-                    {/* Role Selection (Simulation) */}
-                    <div>
-                        <label htmlFor="role">Role (Simulation)</label>
-                        <select
-                            id="role"
-                            value={selectedRole}
-                            onChange={(e) => setSelectedRole(e.target.value)}
-                            style={{
-                                width: '100%',
-                                padding: '0.75rem 1rem',
-                                border: '1px solid var(--border-color)',
-                                borderRadius: 'var(--radius-sm)',
-                                backgroundColor: 'var(--bg-surface)',
-                                color: 'var(--text-primary)',
-                                fontSize: '0.9375rem',
-                                outline: 'none',
-                                cursor: 'pointer'
-                            }}
-                        >
-                            {Object.values(ROLES).map(role => (
-                                <option key={role} value={role}>{role}</option>
-                            ))}
-                        </select>
-                    </div>
+                    <Input
+                        label="Email"
+                        type="email"
+                        placeholder="admin@newgym.com"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        icon={Mail}
+                        autoFocus
+                    />
 
                     <div>
-                        <label htmlFor="email">Email</label>
-                        <input
-                            type="email"
-                            id="email"
-                            placeholder="admin@newgym.com"
-                            autoFocus
-                        />
-                    </div>
-
-                    <div>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.25rem' }}>
-                            <label htmlFor="password" style={{ marginBottom: 0 }}>Password</label>
-                            <a href="#" style={{ fontSize: '0.8125rem', color: 'var(--primary-color)' }}>Forgot Password?</a>
+                        <div className="flex justify-between items-center mb-1.5">
+                            <label className="text-sm font-medium text-slate-700 dark:text-slate-300">Password</label>
+                            <a href="#" className="text-xs font-medium text-[#8e68e5] hover:underline">Forgot Password?</a>
                         </div>
-                        <input
+                        <Input
                             type="password"
-                            id="password"
                             placeholder="············"
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
+                            icon={Lock}
                         />
                     </div>
 
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                        <input type="checkbox" id="remember" style={{ width: 'auto' }} />
-                        <label htmlFor="remember" style={{ cursor: 'pointer', marginBottom: 0 }}>Remember Me</label>
+                    <div className="flex items-center gap-2">
+                         <input 
+                            type="checkbox" 
+                            id="remember" 
+                            className="w-4 h-4 rounded border-slate-300 text-[#8e68e5] focus:ring-[#8e68e5]"
+                        />
+                        <label htmlFor="remember" className="text-sm text-slate-600 dark:text-slate-400 cursor-pointer">Remember Me</label>
                     </div>
 
-                    <button
-                        type="submit"
-                        className="btn btn-primary"
-                        style={{
-                            width: '100%',
-                            marginTop: '0.5rem',
-                            padding: '0.75rem',
-                            fontSize: '1rem'
-                        }}
-                    >
+                    <Button type="submit" className="w-full" size="lg">
                         Sign in
-                    </button>
+                    </Button>
                 </form>
 
-                <div style={{ marginTop: '1.5rem', textAlign: 'center', fontSize: '0.9rem' }}>
-                    <span style={{ color: 'var(--text-secondary)' }}>New on our platform? </span>
-                    <a href="#" style={{ color: 'var(--primary-color)', fontWeight: 500 }}>Create an account</a>
+                <div className="mt-6 text-center text-sm">
+                    <span className="text-slate-500 dark:text-slate-400">New on our platform? </span>
+                    <a href="#" className="text-[#8e68e5] font-medium hover:underline">Create an account</a>
                 </div>
             </div>
         </div>

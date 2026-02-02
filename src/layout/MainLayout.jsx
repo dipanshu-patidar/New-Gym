@@ -11,40 +11,24 @@ const MainLayout = ({ role }) => {
     };
 
     return (
-        <div className="layout-wrapper" style={{ minHeight: '100vh', display: 'flex', backgroundColor: 'var(--bg-body)' }}>
+        <div className="min-h-screen bg-[var(--bg-body)]">
             {/* Sidebar */}
             <Sidebar role={role} collapsed={collapsed} toggleSidebar={toggleSidebar} />
 
-            {/* Main Content */}
+            {/* Main Content Area */}
             <div
-                className="layout-page"
-                style={{
-                    flex: 1,
-                    display: 'flex',
-                    flexDirection: 'column',
-                    marginLeft: collapsed ? 'var(--sidebar-collapsed-width)' : 'var(--sidebar-width)',
-                    transition: 'margin-left var(--transition-normal)'
-                }}
+                className={`flex flex-col min-h-screen transition-all duration-300 ${
+                    collapsed ? 'md:ml-[var(--sidebar-collapsed-width)]' : 'md:ml-[var(--sidebar-width)]'
+                }`}
             >
                 <Topbar toggleSidebar={toggleSidebar} collapsed={collapsed} />
 
-                <div className="content-wrapper" style={{
-                    padding: 'calc(var(--topbar-height) + 1.5rem) 1.5rem 1.5rem 1.5rem',
-                    minHeight: '100vh' // Ensure full height
-                }}>
-                    {/* This is where page content will render */}
-                    <Outlet />
-
-                    {/* Placeholder Content for Visualization if Outlet is empty */}
-                    <div style={{ marginTop: '2rem' }}>
-                        <h2 style={{ fontSize: '1.5rem', fontWeight: 500, color: 'var(--text-primary)', marginBottom: '1rem' }}>
-                            Welcome, {role.replace('_', ' ')}
-                        </h2>
-                        <p style={{ color: 'var(--text-secondary)' }}>
-                            Select a menu item from the sidebar to navigate.
-                        </p>
+                <main className="flex-1 mt-[calc(var(--topbar-height)+32px)] md:mt-[var(--topbar-height)] p-4 md:p-6 pb-20">
+                    {/* Page Content */}
+                    <div className="max-w-[1600px] mx-auto w-full">
+                        <Outlet />
                     </div>
-                </div>
+                </main>
             </div>
         </div>
     );

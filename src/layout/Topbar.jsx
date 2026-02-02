@@ -18,52 +18,30 @@ const Topbar = ({ toggleSidebar, collapsed }) => {
     }
 
     return (
-        <header style={{
-            height: 'var(--topbar-height)',
-            position: 'fixed',
-            top: 0,
-            right: 0,
-            left: collapsed ? 'var(--sidebar-collapsed-width)' : 'var(--sidebar-width)',
-            backgroundColor: 'var(--bg-body)',
-            padding: '0.75rem 1.5rem',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            transition: 'left var(--transition-normal)',
-            zIndex: 900
-        }}>
+        <header className={`fixed top-0 right-0 z-[900] transition-all duration-300 left-0 ${
+            collapsed ? 'md:left-[var(--sidebar-collapsed-width)]' : 'md:left-[var(--sidebar-width)]'
+        } p-4 md:p-6 bg-[var(--bg-body)]`}>
             {/* Floating Card Design */}
-            <div style={{
-                width: '100%',
-                height: '100%',
-                backgroundColor: 'var(--bg-surface)',
-                borderRadius: 'var(--radius-md)',
-                boxShadow: 'var(--shadow-sm)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                padding: '0 1rem'
-            }}>
+            <div className="w-full h-full bg-[var(--bg-surface)] rounded-[var(--radius-md)] shadow-sm px-4 flex items-center justify-between">
 
                 {/* Left Side */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+                <div className="flex items-center gap-3 md:gap-4">
                     <button
                         onClick={toggleSidebar}
-                        className="btn"
-                        style={{ padding: '0.5rem', background: 'transparent', color: 'var(--text-primary)' }}
+                        className="p-2 -ml-2 rounded-lg hover:bg-slate-100 transition-colors text-slate-600"
                     >
-                        <Menu size={20} />
+                        <Menu size={22} />
                     </button>
 
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-secondary)' }}>
+                    <div className="hidden sm:flex items-center gap-2 text-slate-400">
                         <Search size={18} />
-                        <span style={{ fontSize: '0.9rem', display: 'none' }}>Search (Ctrl+/)</span>
+                        <span className="text-sm">Search records...</span>
                     </div>
                 </div>
 
                 {/* Right Side */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                    <button className="btn" style={{ padding: '0.5rem', background: 'transparent', color: 'var(--text-primary)' }}>
+                <div className="flex items-center gap-2 md:gap-4">
+                    <button className="p-2 rounded-lg hover:bg-slate-100 transition-colors text-slate-600">
                         <Bell size={20} />
                     </button>
 
